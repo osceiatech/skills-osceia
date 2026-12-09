@@ -1,5 +1,5 @@
 // Ciclo de verificação OSCEA em projeto Angular ou React:
-//   1. harness e templates presentes   2. typecheck (se existir) e testes passando   3. padrões da skill respeitados
+//   1. harness e templates presentes e RTK em dia   2. typecheck (se existir) e testes passando   3. padrões da skill respeitados
 // Uso: node verificar-ciclo.mjs [--rapido] [raiz-do-projeto]
 //   --rapido  pula typecheck e testes (só harness e padrões).
 // Não altera arquivos nem faz commit; exit 1 se alguma etapa falhar.
@@ -9,8 +9,9 @@ import { join, resolve } from 'node:path';
 import { bootstrap } from './bootstrap-harness.mjs';
 import { TEMPLATES_DIR, ehPrincipal, lerPackageJson, osceiaStack } from './lib.mjs';
 import { atualizar } from './atualizar-harness.mjs';
+import { estadoRtk } from './rtk.mjs';
 
-export function verificarCiclo(raiz, { rapido = false } = {}) {
+export async function verificarCiclo(raiz, { rapido = false } = {}) {
   const stack = osceiaStack(raiz);
   if (!stack) {
     console.log('verificar-ciclo: não é projeto Angular nem React; nada a verificar.');
@@ -19,12 +20,15 @@ export function verificarCiclo(raiz, { rapido = false } = {}) {
   const falhas = [];
   console.log(`== OSCEA: ciclo de verificação (${stack}) ==`);
 
-  console.log('\n[1/3] Harness e templates');
+  console.log('\n[1/3] Harness, templates e RTK');
   if (bootstrap(raiz, { check: true }) !== 0) {
     falhas.push('harness incompleto (rode hooks/bootstrap-harness.mjs)');
   } else if (atualizar(raiz) !== 0) {
     falhas.push('harness desatualizado (rode hooks/atualizar-harness.mjs --apply)');
   }
+  const rtk = await estadoRtk();
+  console.log(`RTK: ${rtk.instalado?.versao ?? 'não instalado'} (última: ${rtk.ultima ?? 'desconhecida'}; Claude Code: ${rtk.integracao})`);
+  if (!rtk.ok) falhas.push(`RTK obrigatório: ${rtk.problemas.join('; ')} (rode hooks/rtk.mjs --instalar)`);
 
   console.log('\n[2/3] Typecheck e testes');
   const scripts = lerPackageJson(raiz)?.scripts ?? {};
@@ -72,5 +76,5 @@ export function verificarCiclo(raiz, { rapido = false } = {}) {
 
 if (ehPrincipal(import.meta.url)) {
   const args = process.argv.slice(2);
-  process.exitCode = verificarCiclo(resolve(args.find((a) => !a.startsWith('--')) ?? process.cwd()), { rapido: args.includes('--rapido') });
+  process.exitCode = await verificarCiclo(resolve(args.find((a) => !a.startsWith('--')) ?? process.cwd()), { rapido: args.includes('--rapido') });
 }

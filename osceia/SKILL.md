@@ -49,7 +49,18 @@ Esta skill é chamada **no início de toda sessão** em projeto Angular ou React
 outra ação:
 
 1. **Detectar o projeto:** `angular.json` na raiz (Angular) ou `react` em `dependencies`/`devDependencies` do `package.json` (React). Se não for nenhum dos dois, ignorar esta seção.
-2. **Rodar o ciclo de verificação:** `node "${CLAUDE_SKILL_DIR}/hooks/verificar-ciclo.mjs"`
+2. **Exigir o RTK em dia:** `node "${CLAUDE_SKILL_DIR}/hooks/rtk.mjs"` confere se o
+   [RTK](https://github.com/rtk-ai/rtk) está instalado, **na última release** publicada no GitHub
+   e ligado ao Claude Code (`rtk hook claude` no `~/.claude/settings.json`). Se faltar algo (o
+   hook avisa "RTK OBRIGATÓRIO"), mostrar o problema e pedir autorização para rodar
+   `node "${CLAUDE_SKILL_DIR}/hooks/rtk.mjs" --instalar`: instala ou atualiza a última release com o
+   SHA-256 conferido — no Linux/macOS pelo `install.sh` oficial; no Windows em Node (o `install.sh`
+   exige `unzip`, que o Git for Windows não traz), em `~/bin`, que o Git Bash tem no `PATH` — e roda
+   `rtk init -g --auto-patch` sem telemetria. Depois, avisar que o Claude Code precisa ser reiniciado.
+   **Sem RTK em dia, não seguir com a tarefa**: se a pessoa recusar,
+   explicar que o RTK é obrigatório nos projetos OSCEA e parar. Offline (última release desconhecida),
+   vale a versão instalada, desde que esteja ligada ao Claude Code.
+3. **Rodar o ciclo de verificação:** `node "${CLAUDE_SKILL_DIR}/hooks/verificar-ciclo.mjs"`
    (`--rapido` pula os testes). Ele roda, nesta ordem e sem alterar nada: (a) harness e
    templates presentes (`bootstrap-harness.mjs --check`) e em dia (`sync-harness.mjs`);
    (b) `npm test`; (c) padrões da skill (`scripts/verificar-padroes.mjs --all`; as regras
@@ -69,16 +80,16 @@ outra ação:
    seções 2, 6 e 7+ (do projeto) são preservadas e, se diferirem do modelo, só são apontadas para
    revisão. Não commita: commit, push e PR seguem a seção 1 do `harness.config` (autorização ou
    modo vibecoder). Em branch de feature, só com `--aqui` e se a pessoa pedir.
-3. **Ler o contexto do projeto:** `.agents/harness.config`, `AGENTS.md`, `.notebook/INDEX.md`
+4. **Ler o contexto do projeto:** `.agents/harness.config`, `AGENTS.md`, `.notebook/INDEX.md`
    e `.specs/` — o `harness.config` do projeto **prevalece** sobre esta skill; em conflito
    vale a regra mais restritiva.
-4. **Repassar ao usuário um resumo curto:** projeto, branch atual, em que passo do fluxo
+5. **Repassar ao usuário um resumo curto:** projeto, branch atual, em que passo do fluxo
    (seção 12) a tarefa está e o que falta (pesquisa? issue? branch? spec?). Se estiver na
    `main`, avisar que só pesquisa em `.notebook/` é permitida.
-5. **Perguntar sobre o modo compacto:** quando a skill for chamada via `/osceia`, perguntar
+6. **Perguntar sobre o modo compacto:** quando a skill for chamada via `/osceia`, perguntar
    ao usuário se quer ativar a skill `caveman` (menos tokens). Só invocar `caveman` se
    ele responder que sim; não perguntar de novo na mesma sessão.
-6. **Perguntar sobre o modo vibecoder:** sempre que a skill for chamada no início da sessão
+7. **Perguntar sobre o modo vibecoder:** sempre que a skill for chamada no início da sessão
    (pelo hook ou via `/osceia`), perguntar — junto com a pergunta do `caveman`, quando houver —
    se a pessoa quer ativar o **modo vibecoder**: o agente faz os commits atômicos, o push da
    branch e abre o PR sozinho, sem pedir autorização a cada ação, e **nunca** se coloca como
@@ -98,7 +109,7 @@ outra ação:
      fluxo (pesquisa → issue → branch → spec) e o guard continuam valendo.
    - Fora do modo vibecoder, vale a regra normal: entregar o bloco de comandos (seção 1 do
      `harness.config`).
-7. Só então atender ao pedido.
+8. Só então atender ao pedido.
 ---
 
 ## 1. Stack e Versões
@@ -417,6 +428,7 @@ Fonte da verdade: `.agents/harness.config` de cada projeto (modelo em
 
 ## 14. Eficiência de Tokens
 
-- Priorize o **RTK** (Rust Token Killer — `rtk`) para operações de dev via CLI quando
-  disponível; é aplicado automaticamente via hook, então basta usar os comandos normais.
+- O **RTK** (Rust Token Killer — `rtk`, https://github.com/rtk-ai/rtk) é **obrigatório** e
+  sempre na última versão (seção 0, passo 2). Ligado ao Claude Code pelo hook `rtk hook claude`,
+  ele comprime a saída dos comandos sozinho: basta usar os comandos normais.
 - Use a skill `caveman` quando o usuário pedir modo compacto/menos tokens.

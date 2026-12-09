@@ -19,6 +19,7 @@ eles só avisavam.
 |---|---|---|
 | `session-start.mjs` | `SessionStart` | Em projeto Angular (`angular.json`) ou React, manda o Claude invocar a skill `osceia`, repassar o contexto (projeto, branch, passo do fluxo), criar o que faltar do harness e, se ele estiver desatualizado, perguntar se atualiza |
 | `atualizar-harness.mjs [--apply] [--aqui] [raiz]` | pela skill, com "sim" da pessoa | Sem `--apply`, mostra o que mudaria (exit 1 se desatualizado). Com `--apply`: exige working tree limpo, cria a branch `chore/atualizar-harness-<versão>` a partir da `main` (via expressa do guard: só arquivos do harness, sem issue/spec), cria o que falta, sobrescreve o enforcement, atualiza o `harness.config` por seção (cabeçalho, 1, 3, 4, 5 da skill; 2, 6 e 7+ preservadas) e acrescenta regras ao `.gitattributes`. Não commita |
+| `rtk.mjs [--instalar] [--json]` | SessionStart, ciclo e pela skill | Exige o [RTK](https://github.com/rtk-ai/rtk) instalado, na **última release** (consulta o redirect de `/releases/latest`, cache de 1 h) e ligado ao Claude Code (`rtk hook claude`). `--instalar` (com autorização da pessoa) instala a última release com SHA-256 conferido — `install.sh` oficial em `~/.local/bin` no Linux/macOS; no Windows em Node (o `install.sh` exige `unzip`, ausente no Git for Windows), extraindo com o `tar.exe` do sistema para `~/bin` — e `rtk init -g --auto-patch` sem telemetria |
 | `bootstrap-harness.mjs [--check] [raiz]` | manual / pela skill | Cria, **sem sobrescrever**, os arquivos do harness a partir de `templates/harness/`; adiciona `prepare`/`carimbo`/`release:pr` ao `package.json`; liga `core.hooksPath`; lista pendências manuais |
 | `sync-harness.mjs [--apply] [raiz]` | manual | Mostra (ou aplica) divergências dos arquivos de enforcement idênticos entre projetos (guard, carimbo, hooks git, ci.yml, templates de issue). Nunca toca em `harness.config`, `AGENTS.md` nem no template de PR |
 
@@ -70,7 +71,7 @@ O plugin traz o hook `SessionStart` (`hooks/hooks.json`), então **não** é pre
 }
 ```
 
-Mescle com os hooks já existentes (ex.: RTK em `PreToolUse`/`Bash`); não substitua. Valide com
+Mescle com os hooks já existentes (ex.: o `rtk hook claude` do RTK em `PreToolUse`/`Bash`, obrigatório); não substitua. Valide com
 `node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'))" ~/.claude/settings.json`. Se o hook não aparecer, abra `/hooks` uma vez para recarregar.
 
 ---
