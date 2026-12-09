@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { PREFIXO_BRANCH, planejar, resumir } from './atualizar-harness.mjs';
 import { faltando } from './bootstrap-harness.mjs';
 import { HOOKS_DIR, barras, git, osceiaStack } from './lib.mjs';
+import { estadoRtk } from './rtk.mjs';
 
 async function lerEntrada() {
   if (process.stdin.isTTY) return {};
@@ -40,6 +41,12 @@ try {
       if (plano.desatualizado) {
         msg += ` HARNESS DESATUALIZADO em relação à skill osceia ${plano.versao}: ${resumir(plano)}. Mostre isso ao usuário e PERGUNTE se quer atualizar agora (via expressa: branch ${PREFIXO_BRANCH}-${plano.versao}, sem issue/spec). Só com "sim": rode ${cmd('atualizar-harness.mjs')} --apply (exige working tree limpo; a partir da main cria a branch). Commit/push/PR seguem o harness.config, seção 1.`;
       }
+    }
+
+    // RTK é obrigatório: instalado, na última versão e ligado ao Claude Code.
+    const rtk = await estadoRtk();
+    if (!rtk.ok) {
+      msg += ` RTK OBRIGATÓRIO (https://github.com/rtk-ai/rtk), pendente: ${rtk.problemas.join('; ')}. ANTES da tarefa, mostre isso ao usuário e peça autorização para instalar/atualizar: ${cmd('rtk.mjs')} --instalar (install.sh oficial com a última release + rtk init -g). Depois, avise que o Claude Code precisa ser reiniciado. Sem RTK em dia, não siga com a tarefa.`;
     }
 
     process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: msg } }));
