@@ -45,6 +45,7 @@ describe('osceia-chat', () => {
 
   const BAND = {
     hasSurvey: false,
+    isCollapsed: false,
     isWorking: false,
     maxRows: 10,
     bodyColumns: 90,
