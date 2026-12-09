@@ -1,0 +1,11 @@
+# Tudo em LF no checkout, em qualquer sistema: scripts com CRLF quebram no sh/bash
+# (Git do Windows com core.autocrlf=true converteria) e o sync-harness compararia errado.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
