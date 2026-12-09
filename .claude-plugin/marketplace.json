@@ -488,8 +488,8 @@
     {
       "name": "osceia-chat",
       "source": "./osceia-chat",
-      "description": "Tema OSCEIA (azul-marinho, verde e dourado do site), marca da OSCEIA no terminal e chat com respiro entre as mensagens, ao estilo do Codex.",
-      "version": "0.2.0",
+      "description": "Tema OSCEIA (azul-marinho, verde e dourado do site), marca da OSCEIA no terminal, chat com respiro entre as mensagens, blocos de código em cartão e perguntas com cartão de contexto, ao estilo do Claude Desktop.",
+      "version": "0.3.0",
       "category": "mods"
     },
     {
