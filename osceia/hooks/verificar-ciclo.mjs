@@ -8,7 +8,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { bootstrap } from './bootstrap-harness.mjs';
 import { TEMPLATES_DIR, ehPrincipal, lerPackageJson, osceiaStack } from './lib.mjs';
-import { sync } from './sync-harness.mjs';
+import { atualizar } from './atualizar-harness.mjs';
 
 export function verificarCiclo(raiz, { rapido = false } = {}) {
   const stack = osceiaStack(raiz);
@@ -20,8 +20,11 @@ export function verificarCiclo(raiz, { rapido = false } = {}) {
   console.log(`== OSCEA: ciclo de verificação (${stack}) ==`);
 
   console.log('\n[1/3] Harness e templates');
-  if (bootstrap(raiz, { check: true }) !== 0) falhas.push('harness incompleto (rode hooks/bootstrap-harness.mjs)');
-  sync(raiz);
+  if (bootstrap(raiz, { check: true }) !== 0) {
+    falhas.push('harness incompleto (rode hooks/bootstrap-harness.mjs)');
+  } else if (atualizar(raiz) !== 0) {
+    falhas.push('harness desatualizado (rode hooks/atualizar-harness.mjs --apply)');
+  }
 
   console.log('\n[2/3] Testes');
   if (rapido) {

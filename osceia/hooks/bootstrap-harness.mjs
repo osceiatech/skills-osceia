@@ -23,7 +23,7 @@ export function faltando(raiz) {
   return falta;
 }
 
-function valoresDosPlaceholders(raiz, stack) {
+export function valoresDosPlaceholders(raiz, stack = osceiaStack(raiz)) {
   const repo = basename(resolve(raiz));
   const semPrefixo = repo.replace(/^osceia-/, '');
   const pastaWorkflows = join(raiz, '.github', 'workflows');

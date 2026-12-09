@@ -58,8 +58,17 @@ outra ação:
    Se faltar algo, rodar sem `--check`: ele cria só o que não existe (nunca sobrescreve),
    a partir de `templates/harness/`, adiciona `prepare`/`carimbo`/`release:pr` ao `package.json`, liga
    o `core.hooksPath` e lista as pendências manuais (workflow Azure, repositório e comandos
-   no `harness.config`). Cumprir as pendências ou avisar o usuário. Opcionalmente rodar
-   `hooks/sync-harness.mjs` para ver se guard, hooks git e `ci.yml` divergem dos templates.
+   no `harness.config`). Cumprir as pendências ou avisar o usuário.
+   **Atualizar o harness:** se o projeto já tem harness mas ele está atrás da versão desta skill
+   (o hook avisa "HARNESS DESATUALIZADO"; ou `node "${CLAUDE_SKILL_DIR}/hooks/atualizar-harness.mjs"`
+   devolve exit 1), mostrar ao usuário o que mudaria e **perguntar** se atualiza agora. Só com "sim":
+   `node "${CLAUDE_SKILL_DIR}/hooks/atualizar-harness.mjs" --apply`. Ele exige working tree limpo,
+   cria a branch `chore/atualizar-harness-<versão>` a partir da `main` (via expressa: o guard libera
+   só arquivos do harness, sem issue/spec), cria o que falta, sobrescreve os arquivos de enforcement
+   e atualiza o `.agents/harness.config` **por seção** — cabeçalho e seções 1, 3, 4 e 5 vêm da skill;
+   seções 2, 6 e 7+ (do projeto) são preservadas e, se diferirem do modelo, só são apontadas para
+   revisão. Não commita: commit, push e PR seguem a seção 1 do `harness.config` (autorização ou
+   modo vibecoder). Em branch de feature, só com `--aqui` e se a pessoa pedir.
 3. **Ler o contexto do projeto:** `.agents/harness.config`, `AGENTS.md`, `.notebook/INDEX.md`
    e `.specs/` — o `harness.config` do projeto **prevalece** sobre esta skill; em conflito
    vale a regra mais restritiva.

@@ -17,7 +17,8 @@ eles só avisavam.
 
 | Script | Evento | O que faz |
 |---|---|---|
-| `session-start.mjs` | `SessionStart` | Em projeto Angular (`angular.json`) ou React, manda o Claude invocar a skill `osceia`, repassar o contexto (projeto, branch, passo do fluxo) e criar o que faltar do harness |
+| `session-start.mjs` | `SessionStart` | Em projeto Angular (`angular.json`) ou React, manda o Claude invocar a skill `osceia`, repassar o contexto (projeto, branch, passo do fluxo), criar o que faltar do harness e, se ele estiver desatualizado, perguntar se atualiza |
+| `atualizar-harness.mjs [--apply] [--aqui] [raiz]` | pela skill, com "sim" da pessoa | Sem `--apply`, mostra o que mudaria (exit 1 se desatualizado). Com `--apply`: exige working tree limpo, cria a branch `chore/atualizar-harness-<versão>` a partir da `main` (via expressa do guard: só arquivos do harness, sem issue/spec), cria o que falta, sobrescreve o enforcement, atualiza o `harness.config` por seção (cabeçalho, 1, 3, 4, 5 da skill; 2, 6 e 7+ preservadas) e acrescenta regras ao `.gitattributes`. Não commita |
 | `bootstrap-harness.mjs [--check] [raiz]` | manual / pela skill | Cria, **sem sobrescrever**, os arquivos do harness a partir de `templates/harness/`; adiciona `prepare`/`carimbo`/`release:pr` ao `package.json`; liga `core.hooksPath`; lista pendências manuais |
 | `sync-harness.mjs [--apply] [raiz]` | manual | Mostra (ou aplica) divergências dos arquivos de enforcement idênticos entre projetos (guard, carimbo, hooks git, ci.yml, templates de issue). Nunca toca em `harness.config`, `AGENTS.md` nem no template de PR |
 
@@ -100,5 +101,5 @@ Arquivos em `templates/harness/` (placeholders: `{{PROJETO}}`, `{{REPO}}`, `{{WO
 O workflow de deploy Azure (`azure-static-web-apps-*.yml`) é específico de cada projeto e
 **não** está nos templates.
 
-Fluxo para corrigir o enforcement: alterar em `templates/harness/` → `sync-harness.mjs --apply`
-em cada projeto → abrir issue/PR por projeto (a regra de git vale para a própria manutenção).
+Fluxo para corrigir o enforcement: alterar em `templates/harness/` → subir a versão do plugin → em cada projeto, a skill detecta e oferece `atualizar-harness.mjs --apply` (branch `chore/atualizar-harness-<versão>`, via expressa)
+→ commit, push e PR pela seção 1 do `harness.config` (a regra de git vale para a própria manutenção).

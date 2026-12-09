@@ -1,7 +1,8 @@
 // Compara os arquivos de enforcement do projeto com templates/harness/ e (com --apply) atualiza.
 // Só toca nos arquivos que devem ser idênticos entre projetos; harness.config, AGENTS.md e
-// PULL_REQUEST_TEMPLATE.md são específicos por projeto e nunca são sobrescritos; release-please-config.json e
-// .release-please-manifest.json também (versão e commit de partida de cada projeto).
+// PULL_REQUEST_TEMPLATE.md são específicos por projeto e nunca são sobrescritos aqui (o harness.config é
+// atualizado por seção em atualizar-harness.mjs); release-please-config.json e .release-please-manifest.json
+// também ficam de fora (versão e commit de partida de cada projeto).
 // Diferença só de fim de linha (CRLF x LF) não conta como divergência; ao aplicar, grava com LF.
 // Uso: node sync-harness.mjs [--apply] [raiz-do-projeto]
 import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -15,22 +16,27 @@ export const ARQUIVOS_DE_ENFORCEMENT = [
   '.github/ISSUE_TEMPLATE/bug_report.md', '.github/ISSUE_TEMPLATE/feature_request.md', '.github/ISSUE_TEMPLATE/config.yml',
 ];
 
-export function sync(raiz, { apply = false } = {}) {
-  let diverge = false;
-  for (const rel of ARQUIVOS_DE_ENFORCEMENT) {
+/** Arquivos de enforcement que existem no projeto e divergem do template. */
+export function divergentes(raiz) {
+  return ARQUIVOS_DE_ENFORCEMENT.filter((rel) => {
     const destino = join(raiz, rel);
-    if (!existsSync(destino)) continue;
-    const modelo = paraLF(readFileSync(join(TEMPLATES_DIR, rel), 'utf8'));
-    if (paraLF(readFileSync(destino, 'utf8')) === modelo) continue;
-    diverge = true;
+    return existsSync(destino)
+      && paraLF(readFileSync(destino, 'utf8')) !== paraLF(readFileSync(join(TEMPLATES_DIR, rel), 'utf8'));
+  });
+}
+
+export function sync(raiz, { apply = false } = {}) {
+  const lista = divergentes(raiz);
+  for (const rel of lista) {
     console.log(`diverge: ${rel}`);
     if (apply) {
-      writeFileSync(destino, modelo);
+      const destino = join(raiz, rel);
+      writeFileSync(destino, paraLF(readFileSync(join(TEMPLATES_DIR, rel), 'utf8')));
       if (rel.startsWith('.githooks/')) chmodSync(destino, 0o755);
       console.log('  atualizado');
     }
   }
-  if (!diverge) console.log('enforcement em dia com os templates.');
+  if (!lista.length) console.log('enforcement em dia com os templates.');
   return 0;
 }
 
