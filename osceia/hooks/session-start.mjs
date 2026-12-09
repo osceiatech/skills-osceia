@@ -28,7 +28,7 @@ try {
     // Barras normais: o comando funciona colado no bash, no PowerShell e no cmd.
     const cmd = (script) => `node "${barras(join(HOOKS_DIR, script))}"`;
 
-    let msg = `PROJETO OSCEA (${stack}) detectado (branch: ${branch}). ANTES de qualquer outra ação, invoque a skill osceia (Skill tool), rode o ciclo de verificação (${cmd('verificar-ciclo.mjs')}) e repasse ao usuário um resumo do contexto: projeto, branch atual, regras do .agents/harness.config e próximo passo do fluxo (pesquisa → grill-me → issue → branch → spec → implementação).`;
+    let msg = `PROJETO OSCEA (${stack}) detectado (branch: ${branch}). ANTES de qualquer outra ação, invoque a skill osceia (Skill tool), rode o ciclo de verificação (${cmd('verificar-ciclo.mjs')}) e repasse ao usuário um resumo do contexto: projeto, branch atual, regras do .agents/harness.config e próximo passo do fluxo (pesquisa → grill-me → issue → branch → spec → implementação). Pergunte também se a pessoa quer ativar o MODO VIBECODER nesta sessão (o agente faz commits atômicos, push da branch e abre o PR sozinho, sem nunca se colocar como coautor; regras na seção 0 da skill osceia).`;
     if (branch === 'main' || branch === 'master') msg += ` ATENÇÃO: está na ${branch} — nada é implementado aqui; só pesquisa em .notebook/.`;
     if (falta.length) msg += ` Arquivos do harness AUSENTES: ${falta.join(' ')} — crie-os rodando ${cmd('bootstrap-harness.mjs')} (não sobrescreve nada).`;
 

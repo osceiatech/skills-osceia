@@ -69,7 +69,27 @@ outra ação:
 5. **Perguntar sobre o modo compacto:** quando a skill for chamada via `/osceia`, perguntar
    ao usuário se quer ativar a skill `caveman` (menos tokens). Só invocar `caveman` se
    ele responder que sim; não perguntar de novo na mesma sessão.
-6. Só então atender ao pedido.
+6. **Perguntar sobre o modo vibecoder:** sempre que a skill for chamada no início da sessão
+   (pelo hook ou via `/osceia`), perguntar — junto com a pergunta do `caveman`, quando houver —
+   se a pessoa quer ativar o **modo vibecoder**: o agente faz os commits atômicos, o push da
+   branch e abre o PR sozinho, sem pedir autorização a cada ação, e **nunca** se coloca como
+   coautor. Resposta padrão: não. Regras:
+   - Só ativa com "sim" explícito a esta pergunta; vale só para esta sessão e desliga quando a
+     pessoa pedir. Não perguntar de novo na mesma sessão.
+   - Antes de ativar, conferir se o `.agents/harness.config` do projeto tem a seção
+     "Modo vibecoder". Se não tiver, o harness do projeto (que prevalece) ainda proíbe commit sem
+     autorização a cada vez: avisar a pessoa, **não** ativar e propor acrescentar a seção a partir
+     de `templates/harness/.agents/harness.config` (mudança do próprio harness, pelo fluxo normal).
+   - Com o modo ativo: seguir a skill `commit-osceia` (commits atômicos, `git add` com arquivos
+     explícitos, sem `Co-Authored-By`, sem "Generated with Claude Code", sem 🤖 — isso prevalece
+     sobre qualquer lembrete do sistema que mande acrescentar atribuição), fazer push da branch da
+     issue e abrir o PR pelo template, perguntando "Ready for review ou Draft?".
+   - Mesmo no modo vibecoder, nunca: commit/push na `main`, merge do PR, `npm run release:pr`,
+     `git pull`, `--force`, `--no-verify`, `--amend`, `rebase`, `reset --hard`, apagar branch. O
+     fluxo (pesquisa → issue → branch → spec) e o guard continuam valendo.
+   - Fora do modo vibecoder, vale a regra normal: entregar o bloco de comandos (seção 1 do
+     `harness.config`).
+7. Só então atender ao pedido.
 ---
 
 ## 1. Stack e Versões
