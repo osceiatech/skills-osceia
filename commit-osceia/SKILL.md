@@ -5,7 +5,7 @@ description: Faz commits atômicos, empurra a branch e abre o Pull Request, sem 
 
 # Commits atômicos e PR
 
-Só age quando o usuário **pediu** commit/PR nesta conversa. O pedido autoriza esta entrega, não as próximas. Se o projeto tiver regras próprias (ex.: skill `osceia`, hooks, `.github/git-commit-instructions.md`), elas prevalecem sobre os padrões abaixo.
+Só age quando o usuário **pediu** commit/PR nesta conversa. O pedido autoriza esta entrega, não as próximas. Exceção: com o **modo vibecoder** da skill `osceia` ativo nesta sessão (a pessoa disse "sim" à pergunta do início), commits atômicos, push da branch e abertura do PR estão autorizados durante toda a sessão, até a pessoa desligar o modo; merge, push na `main` e reescrita de histórico continuam proibidos. Se o projeto tiver regras próprias (ex.: skill `osceia`, hooks, `.github/git-commit-instructions.md`), elas prevalecem sobre os padrões abaixo.
 
 ## Regra inegociável: sem crédito à IA
 

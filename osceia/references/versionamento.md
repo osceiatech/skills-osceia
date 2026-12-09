@@ -1,7 +1,7 @@
 # Versionamento — projetos OSCEIA
 
 SemVer 2.0.0, Conventional Commits e release-please. Primeiro aplicado no osceia-contratos
-(osceiatech/osceia-contratos#32); os arquivos vêm do harness (`templates/harness/`) pelo `bootstrap-harness.sh`.
+(osceiatech/osceia-contratos#32); os arquivos vêm do harness (`templates/harness/`) pelo `bootstrap-harness.mjs`.
 
 ## Regra de numeração
 
@@ -42,13 +42,13 @@ PR da feature mergeado na main
 
 | Arquivo | Origem | Sync |
 |---|---|---|
-| `scripts/release.mjs` | template | idêntico entre projetos (`sync-harness.sh`) |
+| `scripts/release.mjs` | template | idêntico entre projetos (`sync-harness.mjs`) |
 | `.github/workflows/release-please.yml` | template | idêntico |
 | `.github/workflows/ci.yml` (exceção do release) | template | idêntico |
 | `.github/git-commit-instructions.md` (seção Versionamento) | template | idêntico |
 | `release-please-config.json` | template com `{{REPO}}`, `{{BOOTSTRAP_SHA}}`, `{{ARQUIVO_VERSAO}}` | por projeto |
 | `.release-please-manifest.json` | template com `{{VERSAO}}` (do `package.json`) | por projeto |
-| `package.json` → `"release:pr": "node scripts/release.mjs"` | bootstrap (jq) | — |
+| `package.json` → `"release:pr": "node scripts/release.mjs"` | bootstrap | — |
 | `CHANGELOG.md` | o release-please cria ou insere acima da primeira entrada `## <número>` | — |
 
 - `bootstrap-sha` = HEAD da `origin/main` no bootstrap: o histórico anterior não entra no primeiro changelog.
@@ -57,7 +57,7 @@ PR da feature mergeado na main
 
 ## Primeira versão
 
-1. Rodar `bootstrap-harness.sh` na branch da issue de versionamento, criar o arquivo de versão (abaixo) e abrir o PR.
+1. Rodar `bootstrap-harness.mjs` na branch da issue de versionamento, criar o arquivo de versão (abaixo) e abrir o PR.
 2. Projeto em produção com `package.json` em `0.x`: mergear com `gh pr merge --squash --body "Release-As: 1.0.0"`.
    Sem isso, o primeiro `feat` vira `0.1.0`.
 3. `npm run release:pr`, conferir o PR "chore: release 1.0.0" e mergear. Conferir a tag e o Release.

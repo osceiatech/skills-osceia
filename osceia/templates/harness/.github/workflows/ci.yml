@@ -31,11 +31,18 @@ jobs:
           script: |
             const body = context.payload.pull_request.body ?? '';
             const erros = [];
-            if (!/(closes|refs) #\d+/i.test(body)) {
+            // Via expressa da atualização do harness (skill osceia): sem issue vinculada.
+            const harness = context.payload.pull_request.head.ref.startsWith('chore/atualizar-harness');
+            if (!harness && !/(closes|refs) #\d+/i.test(body)) {
               erros.push('Falta "Closes #<issue>" (ou "Refs #<issue>") no corpo do PR.');
             }
             if (/- \[ \]/.test(body)) {
               erros.push('Há itens do checklist do PR sem marcar.');
+            }
+            // Autoria (.agents/harness.config, seção 1): nenhum PR credita Claude/IA, nem no modo vibecoder.
+            const texto = `${context.payload.pull_request.title}\n${body}`;
+            if (/co-authored-by:.*(claude|anthropic)|generated with .*claude|noreply@anthropic\.com|🤖/i.test(texto)) {
+              erros.push('O PR credita Claude/IA (Co-Authored-By, "Generated with Claude Code" ou 🤖). Remova do título e do corpo.');
             }
             if (erros.length) {
               core.setFailed(erros.join('\n'));

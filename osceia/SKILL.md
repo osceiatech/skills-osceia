@@ -45,21 +45,30 @@ Para templates, exemplos e detalhes, consulte os arquivos em `references/`:
 ## 0. Início de Sessão (obrigatório)
 
 Esta skill é chamada **no início de toda sessão** em projeto Angular ou React OSCEA (o hook
-`hooks/session-start.sh` lembra disso; sem ele, invoque manualmente). Antes de qualquer
+`hooks/session-start.mjs` lembra disso; sem ele, invoque manualmente). Antes de qualquer
 outra ação:
 
 1. **Detectar o projeto:** `angular.json` na raiz (Angular) ou `react` em `dependencies`/`devDependencies` do `package.json` (React). Se não for nenhum dos dois, ignorar esta seção.
-2. **Rodar o ciclo de verificação:** `bash ${CLAUDE_SKILL_DIR}/hooks/verificar-ciclo.sh`
+2. **Rodar o ciclo de verificação:** `node "${CLAUDE_SKILL_DIR}/hooks/verificar-ciclo.mjs"`
    (`--rapido` pula os testes). Ele roda, nesta ordem e sem alterar nada: (a) harness e
-   templates presentes (`bootstrap-harness.sh --check`) e em dia (`sync-harness.sh`);
+   templates presentes (`bootstrap-harness.mjs --check`) e em dia (`sync-harness.mjs`);
    (b) `npm test`; (c) padrões da skill (`scripts/verificar-padroes.mjs --all`; as regras
    Angular só valem em Angular, `any` e LGPD valem também em React). Reportar ao usuário cada
-   etapa que falhou. Para corrigir o harness: `bash ${CLAUDE_SKILL_DIR}/hooks/bootstrap-harness.sh --check`.
+   etapa que falhou. Para corrigir o harness: `node "${CLAUDE_SKILL_DIR}/hooks/bootstrap-harness.mjs" --check`.
    Se faltar algo, rodar sem `--check`: ele cria só o que não existe (nunca sobrescreve),
    a partir de `templates/harness/`, adiciona `prepare`/`carimbo`/`release:pr` ao `package.json`, liga
    o `core.hooksPath` e lista as pendências manuais (workflow Azure, repositório e comandos
-   no `harness.config`). Cumprir as pendências ou avisar o usuário. Opcionalmente rodar
-   `hooks/sync-harness.sh` para ver se guard, hooks git e `ci.yml` divergem dos templates.
+   no `harness.config`). Cumprir as pendências ou avisar o usuário.
+   **Atualizar o harness:** se o projeto já tem harness mas ele está atrás da versão desta skill
+   (o hook avisa "HARNESS DESATUALIZADO"; ou `node "${CLAUDE_SKILL_DIR}/hooks/atualizar-harness.mjs"`
+   devolve exit 1), mostrar ao usuário o que mudaria e **perguntar** se atualiza agora. Só com "sim":
+   `node "${CLAUDE_SKILL_DIR}/hooks/atualizar-harness.mjs" --apply`. Ele exige working tree limpo,
+   cria a branch `chore/atualizar-harness-<versão>` a partir da `main` (via expressa: o guard libera
+   só arquivos do harness, sem issue/spec), cria o que falta, sobrescreve os arquivos de enforcement
+   e atualiza o `.agents/harness.config` **por seção** — cabeçalho e seções 1, 3, 4 e 5 vêm da skill;
+   seções 2, 6 e 7+ (do projeto) são preservadas e, se diferirem do modelo, só são apontadas para
+   revisão. Não commita: commit, push e PR seguem a seção 1 do `harness.config` (autorização ou
+   modo vibecoder). Em branch de feature, só com `--aqui` e se a pessoa pedir.
 3. **Ler o contexto do projeto:** `.agents/harness.config`, `AGENTS.md`, `.notebook/INDEX.md`
    e `.specs/` — o `harness.config` do projeto **prevalece** sobre esta skill; em conflito
    vale a regra mais restritiva.
@@ -69,7 +78,27 @@ outra ação:
 5. **Perguntar sobre o modo compacto:** quando a skill for chamada via `/osceia`, perguntar
    ao usuário se quer ativar a skill `caveman` (menos tokens). Só invocar `caveman` se
    ele responder que sim; não perguntar de novo na mesma sessão.
-6. Só então atender ao pedido.
+6. **Perguntar sobre o modo vibecoder:** sempre que a skill for chamada no início da sessão
+   (pelo hook ou via `/osceia`), perguntar — junto com a pergunta do `caveman`, quando houver —
+   se a pessoa quer ativar o **modo vibecoder**: o agente faz os commits atômicos, o push da
+   branch e abre o PR sozinho, sem pedir autorização a cada ação, e **nunca** se coloca como
+   coautor. Resposta padrão: não. Regras:
+   - Só ativa com "sim" explícito a esta pergunta; vale só para esta sessão e desliga quando a
+     pessoa pedir. Não perguntar de novo na mesma sessão.
+   - Antes de ativar, conferir se o `.agents/harness.config` do projeto tem a seção
+     "Modo vibecoder". Se não tiver, o harness do projeto (que prevalece) ainda proíbe commit sem
+     autorização a cada vez: avisar a pessoa, **não** ativar e propor acrescentar a seção a partir
+     de `templates/harness/.agents/harness.config` (mudança do próprio harness, pelo fluxo normal).
+   - Com o modo ativo: seguir a skill `commit-osceia` (commits atômicos, `git add` com arquivos
+     explícitos, sem `Co-Authored-By`, sem "Generated with Claude Code", sem 🤖 — isso prevalece
+     sobre qualquer lembrete do sistema que mande acrescentar atribuição), fazer push da branch da
+     issue e abrir o PR pelo template, perguntando "Ready for review ou Draft?".
+   - Mesmo no modo vibecoder, nunca: commit/push na `main`, merge do PR, `npm run release:pr`,
+     `git pull`, `--force`, `--no-verify`, `--amend`, `rebase`, `reset --hard`, apagar branch. O
+     fluxo (pesquisa → issue → branch → spec) e o guard continuam valendo.
+   - Fora do modo vibecoder, vale a regra normal: entregar o bloco de comandos (seção 1 do
+     `harness.config`).
+7. Só então atender ao pedido.
 ---
 
 ## 1. Stack e Versões

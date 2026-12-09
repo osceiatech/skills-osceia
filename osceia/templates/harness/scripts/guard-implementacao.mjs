@@ -22,6 +22,17 @@ const branch = (() => {
 const PROTEGIDAS = ['main', 'master', 'HEAD'];
 const PADRAO_BRANCH = /^(?:(feat|fix|refactor|docs|test|chore)\/)?(\d+)-[a-z0-9][a-z0-9-]*$/;
 const LIVRES_EM_BRANCH = ['.notebook/', '.specs/'];
+// Via expressa: na branch chore/atualizar-harness[-<versão>] (criada pela skill osceia, hooks/atualizar-harness.mjs)
+// os arquivos do harness entram sem issue/spec. Qualquer outro arquivo nessa branch é bloqueado.
+const BRANCH_HARNESS = /^chore\/atualizar-harness(?:-[0-9A-Za-z.-]+)?$/;
+const ARQUIVOS_HARNESS = [
+  '.agents/harness.config', '.claude/CLAUDE.md', '.claude/settings.json', '.gitattributes', '.githooks/',
+  '.github/git-commit-instructions.md', '.github/ISSUE_TEMPLATE/', '.github/PULL_REQUEST_TEMPLATE.md',
+  '.github/workflows/ci.yml', '.github/workflows/release-please.yml', '.release-please-manifest.json',
+  'release-please-config.json', 'AGENTS.md', 'package.json', 'scripts/carimbo.mjs', 'scripts/guard-implementacao.mjs',
+  'scripts/instalar-hooks.mjs', 'scripts/release.mjs', 'scripts/verificar-padroes.mjs',
+];
+const doHarness = (r) => ARQUIVOS_HARNESS.some((p) => (p.endsWith('/') ? r.startsWith(p) : r === p));
 const SPEC = ['spec.md', 'design.md', 'tasks.md'];
 
 const bloquear = (motivo) => {
@@ -52,8 +63,10 @@ const checarBranch = () => {
   }
 };
 
-const rel = (arquivo) => (isAbsolute(arquivo) ? relative(raiz, arquivo) : arquivo);
-const dentroDoRepo = (r) => !r.startsWith('..');
+// Barras normais: no Windows o Claude manda C:\...\src\x.ts e relative() devolve src\x.ts.
+const rel = (arquivo) => (isAbsolute(arquivo) ? relative(raiz, arquivo) : arquivo).split('\\').join('/');
+// Fora do repo: sobe pastas (../) ou, no Windows, está em outro drive (relative devolve caminho absoluto).
+const dentroDoRepo = (r) => !r.startsWith('..') && !isAbsolute(r);
 const livre = (r) => LIVRES_EM_BRANCH.some((p) => r.startsWith(p));
 
 const avaliar = (caminhos, { permitirNotebookNaMain }) => {
@@ -67,6 +80,13 @@ const avaliar = (caminhos, { permitirNotebookNaMain }) => {
     return;
   }
   if (alvos.every(livre)) return;
+  if (BRANCH_HARNESS.test(branch)) {
+    const fora = alvos.find((r) => !livre(r) && !doHarness(r));
+    if (fora) {
+      bloquear(`na branch ${branch} só entram arquivos do harness (via expressa). Arquivo: ${fora}. Para código, siga o fluxo: pesquisa → issue → branch <tipo>/<issue>-<slug> → spec.`);
+    }
+    return;
+  }
   checarBranch();
 };
 

@@ -45,7 +45,13 @@ const simulacao = extras.includes('--dry-run');
 
 console.log(`release:pr: ${simulacao ? 'simulando' : 'abrindo/atualizando'} o PR de release de ${repo} (release-please ${VERSAO_RELEASE_PLEASE})...`);
 
-const resultado = spawnSync(
+// No Windows o npx é npx.cmd, que o Node só executa via shell; lá o comando vai como string única (valores sem espaço).
+const rodar = (comando, args, opcoes) =>
+  process.platform === 'win32'
+    ? spawnSync([comando, ...args.map((a) => `"${a}"`)].join(' '), { ...opcoes, shell: true })
+    : spawnSync(comando, args, opcoes);
+
+const resultado = rodar(
   'npx',
   [
     // --loglevel=warn: sem isso o npm 11 imprime a linha de comando inteira ("npm notice run ..."), com o token.
