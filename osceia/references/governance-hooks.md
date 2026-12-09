@@ -17,9 +17,9 @@ eles só avisavam.
 
 | Script | Evento | O que faz |
 |---|---|---|
-| `session-start.sh` | `SessionStart` | Em pasta com `angular.json`, manda o Claude invocar a skill `osceia`, repassar o contexto (projeto, branch, passo do fluxo) e criar o que faltar do harness |
-| `bootstrap-harness.sh [--check] [raiz]` | manual / pela skill | Cria, **sem sobrescrever**, os arquivos do harness a partir de `templates/harness/`; adiciona `prepare`/`carimbo`/`release:pr` ao `package.json`; liga `core.hooksPath`; lista pendências manuais |
-| `sync-harness.sh [--apply] [raiz]` | manual | Mostra (ou aplica) divergências dos arquivos de enforcement idênticos entre projetos (guard, carimbo, hooks git, ci.yml, templates de issue). Nunca toca em `harness.config`, `AGENTS.md` nem no template de PR |
+| `session-start.mjs` | `SessionStart` | Em projeto Angular (`angular.json`) ou React, manda o Claude invocar a skill `osceia`, repassar o contexto (projeto, branch, passo do fluxo) e criar o que faltar do harness |
+| `bootstrap-harness.mjs [--check] [raiz]` | manual / pela skill | Cria, **sem sobrescrever**, os arquivos do harness a partir de `templates/harness/`; adiciona `prepare`/`carimbo`/`release:pr` ao `package.json`; liga `core.hooksPath`; lista pendências manuais |
+| `sync-harness.mjs [--apply] [raiz]` | manual | Mostra (ou aplica) divergências dos arquivos de enforcement idênticos entre projetos (guard, carimbo, hooks git, ci.yml, templates de issue). Nunca toca em `harness.config`, `AGENTS.md` nem no template de PR |
 
 ### Instalar pelo marketplace (recomendado)
 
@@ -41,7 +41,7 @@ O plugin traz o hook `SessionStart` (`hooks/hooks.json`), então **não** é pre
         "hooks": [
           {
             "type": "command",
-            "command": "bash ~/.agents/skills/osceia/hooks/session-start.sh 2>/dev/null || true",
+            "command": "node ~/.agents/skills/osceia/hooks/session-start.mjs",
             "timeout": 15
           }
         ]
@@ -52,7 +52,7 @@ O plugin traz o hook `SessionStart` (`hooks/hooks.json`), então **não** é pre
 ```
 
 Mescle com os hooks já existentes (ex.: RTK em `PreToolUse`/`Bash`); não substitua. Valide com
-`jq empty ~/.claude/settings.json`. Se o hook não aparecer, abra `/hooks` uma vez para recarregar.
+`node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'))" ~/.claude/settings.json`. Se o hook não aparecer, abra `/hooks` uma vez para recarregar.
 
 ---
 
@@ -81,5 +81,5 @@ Arquivos em `templates/harness/` (placeholders: `{{PROJETO}}`, `{{REPO}}`, `{{WO
 O workflow de deploy Azure (`azure-static-web-apps-*.yml`) é específico de cada projeto e
 **não** está nos templates.
 
-Fluxo para corrigir o enforcement: alterar em `templates/harness/` → `sync-harness.sh --apply`
+Fluxo para corrigir o enforcement: alterar em `templates/harness/` → `sync-harness.mjs --apply`
 em cada projeto → abrir issue/PR por projeto (a regra de git vale para a própria manutenção).

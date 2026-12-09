@@ -45,21 +45,21 @@ Para templates, exemplos e detalhes, consulte os arquivos em `references/`:
 ## 0. Início de Sessão (obrigatório)
 
 Esta skill é chamada **no início de toda sessão** em projeto Angular ou React OSCEA (o hook
-`hooks/session-start.sh` lembra disso; sem ele, invoque manualmente). Antes de qualquer
+`hooks/session-start.mjs` lembra disso; sem ele, invoque manualmente). Antes de qualquer
 outra ação:
 
 1. **Detectar o projeto:** `angular.json` na raiz (Angular) ou `react` em `dependencies`/`devDependencies` do `package.json` (React). Se não for nenhum dos dois, ignorar esta seção.
-2. **Rodar o ciclo de verificação:** `bash ${CLAUDE_SKILL_DIR}/hooks/verificar-ciclo.sh`
+2. **Rodar o ciclo de verificação:** `node "${CLAUDE_SKILL_DIR}/hooks/verificar-ciclo.mjs"`
    (`--rapido` pula os testes). Ele roda, nesta ordem e sem alterar nada: (a) harness e
-   templates presentes (`bootstrap-harness.sh --check`) e em dia (`sync-harness.sh`);
+   templates presentes (`bootstrap-harness.mjs --check`) e em dia (`sync-harness.mjs`);
    (b) `npm test`; (c) padrões da skill (`scripts/verificar-padroes.mjs --all`; as regras
    Angular só valem em Angular, `any` e LGPD valem também em React). Reportar ao usuário cada
-   etapa que falhou. Para corrigir o harness: `bash ${CLAUDE_SKILL_DIR}/hooks/bootstrap-harness.sh --check`.
+   etapa que falhou. Para corrigir o harness: `node "${CLAUDE_SKILL_DIR}/hooks/bootstrap-harness.mjs" --check`.
    Se faltar algo, rodar sem `--check`: ele cria só o que não existe (nunca sobrescreve),
    a partir de `templates/harness/`, adiciona `prepare`/`carimbo`/`release:pr` ao `package.json`, liga
    o `core.hooksPath` e lista as pendências manuais (workflow Azure, repositório e comandos
    no `harness.config`). Cumprir as pendências ou avisar o usuário. Opcionalmente rodar
-   `hooks/sync-harness.sh` para ver se guard, hooks git e `ci.yml` divergem dos templates.
+   `hooks/sync-harness.mjs` para ver se guard, hooks git e `ci.yml` divergem dos templates.
 3. **Ler o contexto do projeto:** `.agents/harness.config`, `AGENTS.md`, `.notebook/INDEX.md`
    e `.specs/` — o `harness.config` do projeto **prevalece** sobre esta skill; em conflito
    vale a regra mais restritiva.
