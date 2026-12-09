@@ -1,0 +1,4 @@
+# Hooks git rodam no sh e quebram com CRLF: ficam sempre em LF, em qualquer sistema
+# (o Git do Windows com core.autocrlf=true converteria para CRLF no checkout).
+.githooks/* text eol=lf
+*.sh text eol=lf

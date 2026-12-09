@@ -21,6 +21,24 @@ eles só avisavam.
 | `bootstrap-harness.mjs [--check] [raiz]` | manual / pela skill | Cria, **sem sobrescrever**, os arquivos do harness a partir de `templates/harness/`; adiciona `prepare`/`carimbo`/`release:pr` ao `package.json`; liga `core.hooksPath`; lista pendências manuais |
 | `sync-harness.mjs [--apply] [raiz]` | manual | Mostra (ou aplica) divergências dos arquivos de enforcement idênticos entre projetos (guard, carimbo, hooks git, ci.yml, templates de issue). Nunca toca em `harness.config`, `AGENTS.md` nem no template de PR |
 
+### Windows, Linux e macOS
+
+Os hooks da skill são **Node puro** (`.mjs`): não dependem de `bash`, `jq` nem `sed` GNU, e rodam
+igual nos três sistemas — o mesmo comando serve no bash, no PowerShell e no cmd. O único requisito
+é o `node` no `PATH` (já exigido por qualquer projeto Angular/React). Os antigos `.sh` foram removidos:
+no Windows eles falhavam em silêncio (sem `jq`, o `SessionStart` não gerava saída e a skill não era chamada).
+
+Cuidados que o harness já toma:
+
+- **Fim de linha:** `.gitattributes` (no repositório da skill e no template do projeto) força LF nos
+  hooks git — com `core.autocrlf=true` o Git do Windows os converteria para CRLF e o `sh` quebraria.
+  O `sync-harness` ignora diferença só de CRLF/LF.
+- **Permissão de execução:** hook criado no Windows chega sem `+x` no Linux/macOS. O `npm install`
+  (`scripts/instalar-hooks.mjs`) aplica `chmod 755` em `.githooks/*`; ao commitar do Windows, use
+  `git add --chmod=+x .githooks/*`.
+- **Caminhos:** o guard normaliza `\` para `/` (o Claude no Windows manda `C:\...\src\x.ts`).
+- **npx no Windows:** `scripts/release.mjs` chama o `npx.cmd` via shell no Windows.
+
 ### Instalar pelo marketplace (recomendado)
 
 ```bash
@@ -65,6 +83,7 @@ Arquivos em `templates/harness/` (placeholders: `{{PROJETO}}`, `{{REPO}}`, `{{WO
 |---|---|
 | `.agents/harness.config` | Regras do agente: git, testes, fluxo, `.notebook/`, issues/PRs, deploy |
 | `.githooks/pre-commit` | Chama o guard: sem commit na `main`; código só com pesquisa + branch + spec |
+| `.gitattributes` | Força LF em `.githooks/*` e `*.sh` (hooks com CRLF quebram no Windows) |
 | `.githooks/commit-msg` | Recusa mensagem com `Co-Authored-By:` de Claude/Anthropic ou "Generated with Claude Code" |
 | `.githooks/pre-push` | Bloqueia push na `main`; roda `npm test` e `npm run build`; grava o carimbo |
 | `scripts/guard-implementacao.mjs` | Lógica do guard (modos `commit` e `claude`) |

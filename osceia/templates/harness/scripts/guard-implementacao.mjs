@@ -52,8 +52,10 @@ const checarBranch = () => {
   }
 };
 
-const rel = (arquivo) => (isAbsolute(arquivo) ? relative(raiz, arquivo) : arquivo);
-const dentroDoRepo = (r) => !r.startsWith('..');
+// Barras normais: no Windows o Claude manda C:\...\src\x.ts e relative() devolve src\x.ts.
+const rel = (arquivo) => (isAbsolute(arquivo) ? relative(raiz, arquivo) : arquivo).split('\\').join('/');
+// Fora do repo: sobe pastas (../) ou, no Windows, está em outro drive (relative devolve caminho absoluto).
+const dentroDoRepo = (r) => !r.startsWith('..') && !isAbsolute(r);
 const livre = (r) => LIVRES_EM_BRANCH.some((p) => r.startsWith(p));
 
 const avaliar = (caminhos, { permitirNotebookNaMain }) => {
