@@ -89,6 +89,26 @@ describe('osceia-chat', () => {
     await ui.unmount()
   })
 
+  test('pergunta ganha cartão acima da caixa com o número de decisões e os temas', async $ => {
+    const ui = await $.ui.mount({
+      plugin: 'osceia-chat',
+      surface: 'terminal',
+      component: 'AskUserQuestion',
+      props: {
+        tool: 'AskUserQuestion',
+        questions: [
+          { question: 'Onde colocar?', header: 'Onde', multiSelect: false, options: [{ label: 'A', description: 'a' }, { label: 'B', description: 'b' }] },
+          { question: 'Qual visual?', header: 'Código', multiSelect: false, options: [{ label: 'C', description: 'c' }, { label: 'D', description: 'd' }] },
+        ],
+      },
+      viewport: VIEWPORT,
+    })
+
+    expect(await ui.find({ type: 'Text', text: /2 decisões suas/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /1\. Onde {3}2\. Código/ })).toBeDefined()
+    await ui.unmount()
+  })
+
   test('mensagem da pessoa aparece em bloco com o texto digitado', async $ => {
     const ui = await $.ui.mount({
       plugin: 'osceia-chat',

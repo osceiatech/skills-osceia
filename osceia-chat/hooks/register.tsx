@@ -125,6 +125,34 @@ export const register: Register = on => {
     return cartaoDeCodigo($.ui.resolve(e), e.props.language, e.props.source)
   })
 
+  // Pergunta (AskUserQuestion): a caixa de opções é do Claude Code e não muda; acima dela, um cartão ao estilo
+  // do Desktop diz quantas decisões são e o tema de cada uma, sem repetir o texto que a caixa já mostra.
+  on('ui.render', { component: 'AskUserQuestion' }, async ($, e, next) => {
+    const caixa = await next(e)
+    const temas = e.props.questions.map(pergunta =>
+      typeof pergunta === 'object' && pergunta !== null && 'header' in pergunta ? String(pergunta.header) : '',
+    )
+    if (e.surface !== 'terminal' || !temas.some(Boolean)) {
+      return caixa
+    }
+    const { Box, Text } = $.ui.resolve(e)
+    const total = temas.length
+
+    return (
+      <Box flexDirection="column">
+        <Box flexDirection="column" borderStyle="round" borderColor="permission" paddingX={1}>
+          <Text color="permission" bold>
+            {total === 1 ? '? O Claude precisa de uma decisão sua' : `? O Claude precisa de ${total} decisões suas`}
+          </Text>
+          <Text>
+            {temas.map((tema, i) => `${i + 1}. ${tema || 'pergunta'}`).join('   ')}
+          </Text>
+        </Box>
+        {caixa}
+      </Box>
+    )
+  })
+
   on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
     // Notificações e mensagens de outros agentes ficam como o Claude Code as desenha.
     if (e.props.origin.kind !== 'composer' || !e.props.isExpanded) {
