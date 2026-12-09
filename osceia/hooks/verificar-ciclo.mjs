@@ -31,7 +31,8 @@ export function verificarCiclo(raiz, { rapido = false } = {}) {
     console.log('pulado (--rapido)');
   } else if (lerPackageJson(raiz)?.scripts?.test) {
     // shell: true para achar npm.cmd no Windows; comando em string única (sem argumentos do usuário).
-    const r = spawnSync('npm test --silent -- --run', { cwd: raiz, shell: true, encoding: 'utf8', env: { ...process.env, CI: 'true' } });
+    // --no-watch, igual ao .githooks/pre-push: vale para ng test (@angular/build:unit-test, que recusa --run) e para o Vitest.
+    const r = spawnSync('npm test --silent -- --no-watch', { cwd: raiz, shell: true, encoding: 'utf8', env: { ...process.env, CI: 'true' } });
     const saida = `${r.stdout ?? ''}${r.stderr ?? ''}`.trimEnd().split(/\r?\n/);
     console.log(saida.slice(-20).join('\n'));
     if (r.status !== 0) falhas.push('npm test falhou');
