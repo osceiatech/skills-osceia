@@ -89,8 +89,8 @@ Arquivos em `templates/harness/` (placeholders: `{{PROJETO}}`, `{{REPO}}`, `{{WO
 | `scripts/guard-implementacao.mjs` | Lógica do guard (modos `commit` e `claude`) |
 | `scripts/carimbo.mjs` | Gera/confere `refs/verificacoes/<sha>` |
 | `scripts/instalar-hooks.mjs` | `npm install` → `core.hooksPath .githooks` |
-| `.claude/settings.json` | PreToolUse: bloqueia Edit/Write fora do fluxo |
-| `.github/workflows/ci.yml` | Confere carimbo, checklist e `Closes #<issue>` (não roda testes); pula a branch `release-please--*` |
+| `.claude/settings.json` | PreToolUse: bloqueia Edit/Write fora do fluxo; `attribution` vazio desliga o `Co-Authored-By`/"Generated with Claude Code" do Claude Code |
+| `.github/workflows/ci.yml` | Confere carimbo, checklist, `Closes #<issue>` e reprova PR que credite Claude/IA (não roda testes); pula a branch `release-please--*` |
 | `scripts/release.mjs` | `npm run release:pr`: abre/atualiza o PR de release com o login do `gh` (`references/versionamento.md`) |
 | `.github/workflows/release-please.yml` | Ao mergear o PR de release, cria a tag `vX.Y.Z` e o GitHub Release (não abre PR) |
 | `release-please-config.json`, `.release-please-manifest.json` | Configuração do versionamento, por projeto (o sync não compara) |
