@@ -411,7 +411,7 @@ Fonte da verdade: `.agents/harness.config` de cada projeto (modelo em
   Se o projeto publica a cada push na `main` (seção 6 do `harness.config`), esse push vai para produção.
 - **Nada é implementado na `main`** — nem pequeno, nem urgente. Lá só se escreve pesquisa em `.notebook/`.
 - **Camadas de proteção:** `.githooks/pre-commit` (guard: sem pesquisa+branch+spec não commita código),
-  `.githooks/pre-push` (roda typecheck e lint, se existirem, `npm test` e `npm run build` e grava o carimbo
+  `.githooks/pre-push` (roda typecheck, se existir, lint, se listado na seção 2, `npm test` e `npm run build` e grava o carimbo
   `refs/verificacoes/<sha>`, uma tag anotada com o resumo: comandos, total de testes e contagem por arquivo),
   `.claude/settings.json` PreToolUse (bloqueia Edit/Write fora do fluxo) e `ci.yml` (confere
   carimbo, checklist do PR e `Closes #<issue>`, e mostra o resumo do carimbo no Summary). O CI **não** roda

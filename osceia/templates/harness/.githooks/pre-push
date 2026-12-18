@@ -1,6 +1,6 @@
 #!/bin/sh
 # 1) Ninguém faz push na main: toda mudança entra por pull request (.agents/harness.config, seção 1).
-# 2) Todo push de branch só sai com typecheck e lint (se existirem), testes, build e padrões OSCEIA passando
+# 2) Todo push de branch só sai com typecheck (se existir), lint (se listado na seção 2), testes, build e padrões OSCEIA passando
 #    (.agents/harness.config, seção 2). O resumo da verificação vai no carimbo (scripts/carimbo.mjs).
 # Ativado pelo `npm install` (scripts/instalar-hooks.mjs). Não use --no-verify para contornar.
 verificar=0

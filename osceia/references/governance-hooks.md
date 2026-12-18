@@ -88,9 +88,9 @@ Arquivos em `templates/harness/` (placeholders: `{{PROJETO}}`, `{{ORG}}` e `{{RE
 | `.gitattributes` | Força LF em `.githooks/*` e `*.sh` (hooks com CRLF quebram no Windows) |
 | `.githooks/commit-msg` | Recusa mensagem com `Co-Authored-By:` de Claude/Anthropic ou "Generated with Claude Code" |
 | `.githooks/pre-push` | Bloqueia push na `main`; roda `scripts/verificacao.mjs` e os padrões; grava o carimbo com o resumo |
-| `scripts/verificacao.mjs` | Typecheck e lint (se existirem), `npm test -- --no-watch` e build, parando no primeiro erro; escreve o resumo (comandos, total de testes e contagem por arquivo; por arquivo com Vitest, pelo reporter JSON) |
+| `scripts/verificacao.mjs` | Typecheck (se existir), lint (só se a seção 2 do `harness.config` listar `npm run lint`: opt-in), `npm test -- --no-watch` e build, parando no primeiro erro; escreve o resumo (comandos, total de testes e contagem por arquivo; por arquivo com Vitest, pelo reporter JSON) |
 | `scripts/guard-implementacao.mjs` | Lógica do guard (modos `commit` e `claude`) |
-| `scripts/carimbo.mjs` | Gera/confere `refs/verificacoes/<sha>`: tag anotada com o resumo; `conferir` escreve o resumo no Summary do CI; aceita o carimbo antigo (ref leve) sem detalhes |
+| `scripts/carimbo.mjs` | Gera/confere `refs/verificacoes/<sha>`: tag anotada com o resumo; `conferir` escreve o resumo no Summary do CI; aceita o carimbo antigo (ref leve) sem detalhes; não reescreve carimbo existente (sem push forçado) |
 | `scripts/instalar-hooks.mjs` | `npm install` → `core.hooksPath .githooks` |
 | `.claude/settings.json` | PreToolUse: bloqueia Edit/Write fora do fluxo; `attribution` vazio desliga o `Co-Authored-By`/"Generated with Claude Code" do Claude Code |
 | `.github/workflows/ci.yml` | Confere carimbo, checklist, `Closes #<issue>` e reprova PR que credite Claude/IA (não roda testes); pula a branch `release-please--*` |

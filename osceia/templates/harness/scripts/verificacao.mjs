@@ -1,5 +1,6 @@
 // Verificação completa antes do push (.agents/harness.config, seção 2), com resumo para o carimbo.
-// Roda, nesta ordem e parando no primeiro erro: typecheck e lint (quando existem no package.json), testes e build.
+// Roda, nesta ordem e parando no primeiro erro: typecheck (quando existe no package.json), lint (só quando a seção 2 do
+// harness.config o lista: opt-in, para um lint quebrado ou não configurado não bloquear todo push), testes e build.
 // A saída de cada comando aparece na tela como sempre; o resumo (comandos, resultado, total de testes e contagem
 // por arquivo) vai para o arquivo dado, que o scripts/carimbo.mjs grava na tag do carimbo.
 //   node scripts/verificacao.mjs <arquivo-do-resumo>
@@ -11,23 +12,48 @@ import { fileURLToPath } from 'node:url';
 
 const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g;
 
+/** O lint entra só se a lista de comandos da seção 2 do harness.config tiver `npm run lint` (linha não comentada). */
+export function lintListado(harnessConfig) {
+  const secao2 = /^## 2\.[\s\S]*?(?=^## \d+\.)/m.exec(harnessConfig)?.[0] ?? '';
+  const blocos = [...secao2.matchAll(/^```(?:bash|sh)?\s*\n([\s\S]*?)^```/gm)].map((m) => m[1]);
+  return blocos.some((bloco) => /^\s*npm run lint\b/m.test(bloco));
+}
+
 /**
  * Comandos da verificação para os scripts que o projeto tem.
  * Com `vitest` no script de teste, acrescenta o reporter JSON (além do padrão, que continua na tela) para contar os testes
  * por arquivo: o Vitest fora de um terminal não lista os arquivos. Com outro runner (ex.: `ng test`), só os totais do texto.
  */
-export function comandos(scripts = {}, relatorioJson = null) {
+export function comandos(scripts = {}, { lint = false, relatorioJson = null } = {}) {
   const lista = [];
   if (scripts.typecheck) lista.push({ nome: 'typecheck', args: ['run', 'typecheck'] });
-  if (scripts.lint) lista.push({ nome: 'lint', args: ['run', 'lint'] });
+  if (lint && scripts.lint) lista.push({ nome: 'lint', args: ['run', 'lint'] });
   const testes = { nome: 'testes', args: ['test', '--', '--no-watch'] };
   if (relatorioJson && /\bvitest\b/.test(scripts.test ?? '')) {
-    const caminho = process.platform === 'win32' ? `"${relatorioJson}"` : relatorioJson;
-    testes.extras = ['--reporter=default', '--reporter=json', `--outputFile.json=${caminho}`];
+    testes.extras = ['--reporter=default', '--reporter=json', `--outputFile.json=${relatorioJson}`];
   }
   lista.push(testes);
   lista.push({ nome: 'build', args: ['run', 'build'] });
   return lista;
+}
+
+/**
+ * Lê o relatório padrão do Vitest (também usado pelo `ng test` com Vitest): totais.
+ * Total de testes: "Tests  330 passed | 2 skipped (332)". Arquivos: o número entre parênteses de "Test Files  3 passed | 1 skipped (4)".
+ */
+export function lerTestes(saida) {
+  const texto = saida.replace(ANSI, '');
+  const total = /^\s*Tests\s+(.+?)\s+\((\d+)\)\s*$/m.exec(texto);
+  const partes = {};
+  if (total) for (const p of total[1].matchAll(/(\d+)\s+(passed|failed|skipped|todo)/g)) partes[p[2]] = Number(p[1]);
+  const arquivos = /^\s*Test Files\s+.+?\((\d+)\)\s*$/m.exec(texto);
+  return {
+    total: total ? Number(total[2]) : null,
+    passaram: partes.passed ?? null,
+    pulados: (partes.skipped ?? 0) + (partes.todo ?? 0),
+    arquivos: [],
+    totalDeArquivos: arquivos ? Number(arquivos[1]) : null,
+  };
 }
 
 /** Lê o relatório JSON do Vitest: total e testes por arquivo (caminhos relativos à raiz, com barras normais). */
@@ -43,28 +69,6 @@ export function lerRelatorioJson(conteudo, raiz = process.cwd()) {
     pulados: (r.numPendingTests ?? 0) + (r.numTodoTests ?? 0),
     arquivos: arquivos.sort((a, b) => a.arquivo.localeCompare(b.arquivo)),
     totalDeArquivos: arquivos.length || null,
-  };
-}
-
-/**
- * Lê o relatório padrão do Vitest (também usado pelo `ng test` com Vitest): total e testes por arquivo.
- * Linhas de arquivo: "✓ src/a.spec.ts (12 tests) 30ms"; total: "Tests  330 passed | 2 skipped (332)".
- * O que não reconhecer fica de fora: o resumo diz que a contagem não foi identificada.
- */
-export function lerTestes(saida) {
-  const texto = saida.replace(ANSI, '');
-  const arquivos = new Map();
-  for (const m of texto.matchAll(/^\s*[✓√✔]\s+(\S+)\s+\((\d+) tests?(?:[^)]*)\)/gm)) arquivos.set(m[1], Number(m[2]));
-  const total = /^\s*Tests\s+(.+?)\s+\((\d+)\)\s*$/m.exec(texto);
-  const partes = {};
-  if (total) for (const p of total[1].matchAll(/(\d+)\s+(passed|failed|skipped|todo)/g)) partes[p[2]] = Number(p[1]);
-  const arquivosTotal = /^\s*Test Files\s+(\d+) passed/m.exec(texto);
-  return {
-    total: total ? Number(total[2]) : null,
-    passaram: partes.passed ?? null,
-    pulados: (partes.skipped ?? 0) + (partes.todo ?? 0),
-    arquivos: [...arquivos].map(([arquivo, testes]) => ({ arquivo, testes })).sort((a, b) => a.arquivo.localeCompare(b.arquivo)),
-    totalDeArquivos: arquivosTotal ? Number(arquivosTotal[1]) : arquivos.size || null,
   };
 }
 
@@ -87,12 +91,18 @@ export function montarResumo(resultados, testes) {
   return `${linhas.join('\n')}\n`;
 }
 
+/** Linha de comando para o shell do Windows (npm é npm.cmd): argumento com espaço vai entre aspas. */
+const linhaDeComando = (args) => ['npm', ...args].map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(' ');
+
 /** Roda `npm <args>` mostrando a saída ao vivo (no stderr, como todo hook) e guardando-a para ler a contagem dos testes. */
 function rodar({ nome, args, extras = [] }) {
   const inicio = Date.now();
+  const todos = [...args, ...extras];
   return new Promise((pronto) => {
-    // shell no Windows: npm é npm.cmd.
-    const filho = spawn('npm', [...args, ...extras], { shell: process.platform === 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
+    // No Windows, a linha inteira vai ao shell (sem array de argumentos, que o Node marca como DEP0190).
+    const filho = process.platform === 'win32'
+      ? spawn(linhaDeComando(todos), { shell: true, stdio: ['ignore', 'pipe', 'pipe'] })
+      : spawn('npm', todos, { stdio: ['ignore', 'pipe', 'pipe'] });
     filho.stdout.setEncoding('utf8');
     filho.stderr.setEncoding('utf8');
     let saida = '';
@@ -107,10 +117,11 @@ function rodar({ nome, args, extras = [] }) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const destino = process.argv[2];
   const scripts = JSON.parse(readFileSync('package.json', 'utf8')).scripts ?? {};
+  const config = existsSync('.agents/harness.config') ? readFileSync('.agents/harness.config', 'utf8').replace(/\r\n/g, '\n') : '';
   const relatorio = join(tmpdir(), `verificacao-${process.pid}.json`);
   const resultados = [];
   let testes = null;
-  for (const comando of comandos(scripts, relatorio)) {
+  for (const comando of comandos(scripts, { lint: lintListado(config), relatorioJson: relatorio })) {
     process.stderr.write(`\nverificação: npm ${comando.args.join(' ')}\n`);
     const r = await rodar(comando);
     resultados.push(r);
