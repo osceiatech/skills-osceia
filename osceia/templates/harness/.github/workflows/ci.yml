@@ -20,6 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Também escreve no Summary do job o resumo da verificação gravado no carimbo (comandos, testes por arquivo).
       - name: Conferir carimbo de verificação
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}

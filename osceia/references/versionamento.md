@@ -26,7 +26,7 @@ PR da feature mergeado na main
        └─ scripts/release.mjs → npx release-please@17.3.0 release-pr, com o token do `gh`
             └─ abre/atualiza "chore: release X.Y.Z": package.json, package-lock.json, manifest,
                CHANGELOG.md e o arquivo de versão do app
-                 └─ pessoa mergeia quando quiser lançar (o merge dispara o deploy, como todo push na main)
+                 └─ pessoa mergeia quando quiser lançar (é um push na main: publica se o projeto tem deploy automático, seção 6)
                       └─ workflow release-please.yml (skip-github-pull-request) → tag vX.Y.Z + GitHub Release
 ```
 

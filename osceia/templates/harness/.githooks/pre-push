@@ -1,6 +1,7 @@
 #!/bin/sh
 # 1) Ninguém faz push na main: toda mudança entra por pull request (.agents/harness.config, seção 1).
-# 2) Todo push de branch só sai com typecheck (se existir), testes, build e padrões OSCEIA passando (.agents/harness.config, seção 2).
+# 2) Todo push de branch só sai com typecheck (se existir), lint (se listado na seção 2), testes, build e padrões OSCEIA passando
+#    (.agents/harness.config, seção 2). O resumo da verificação vai no carimbo (scripts/carimbo.mjs).
 # Ativado pelo `npm install` (scripts/instalar-hooks.mjs). Não use --no-verify para contornar.
 verificar=0
 shas=""
@@ -18,17 +19,14 @@ done
 
 if [ "$verificar" = "1" ]; then
   echo "pre-push: rodando a verificação antes de enviar..." >&2
-  # Typecheck, quando o projeto tem o script: o build não checa os tipos dos *.spec.ts e o Vitest transpila sem checar tipo.
-  if node -e "process.exit(require('./package.json').scripts?.typecheck ? 0 : 1)" 2>/dev/null; then
-    npm run typecheck || { echo "pre-push: falhou: npm run typecheck. Push cancelado." >&2; exit 1; }
-  fi
-  npm test -- --no-watch || { echo "pre-push: falhou: npm test -- --no-watch. Push cancelado." >&2; exit 1; }
-  npm run build || { echo "pre-push: falhou: npm run build. Push cancelado." >&2; exit 1; }
+  resumo=$(mktemp 2>/dev/null || echo ".git/verificacao-resumo.md")
+  trap 'rm -f "$resumo"' EXIT
+  node scripts/verificacao.mjs "$resumo" || { echo "pre-push: a verificação falhou. Push cancelado." >&2; exit 1; }
   for sha in $shas; do
     node scripts/verificar-padroes.mjs "$sha" || { echo "pre-push: falhou: node scripts/verificar-padroes.mjs. Push cancelado." >&2; exit 1; }
   done
   for sha in $shas; do
-    node scripts/carimbo.mjs gerar "$sha" "$1" >&2 || { echo "pre-push: não consegui gravar o carimbo no remoto. Push cancelado." >&2; exit 1; }
+    node scripts/carimbo.mjs gerar "$sha" "$1" "$resumo" >&2 || { echo "pre-push: não consegui gravar o carimbo no remoto. Push cancelado." >&2; exit 1; }
   done
 fi
 exit 0
