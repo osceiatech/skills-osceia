@@ -30,6 +30,65 @@ const PROVEDORES = [
 ];
 
 /**
+ * Se o workflow publica a cada push na `main`, lendo o bloco `on:` e o filtro de branches do `push`:
+ * 'sim', 'nao' ou 'incerto' (gatilho que não dá para afirmar só pelo texto: a seção 6 diz "conferir").
+ */
+export function publicaNaMain(conteudo) {
+  const indent = (l) => /^\s*/.exec(l)[0].length;
+  const linhas = conteudo.replace(/\r\n/g, '\n').split('\n')
+    .filter((l) => l.trim() && !/^\s*#/.test(l))
+    .map((l) => l.replace(/\s+#.*$/, ''));
+  const i = linhas.findIndex((l) => /^(on|"on"|'on'):/.test(l));
+  if (i < 0) return 'incerto';
+  const inline = linhas[i].replace(/^[^:]+:\s*/, '').trim();
+  if (inline) {
+    if (inline.startsWith('{')) return 'incerto';
+    return inline.replace(/[[\]'"]/g, '').split(',').map((s) => s.trim()).includes('push') ? 'sim' : 'nao';
+  }
+  const bloco = [];
+  for (const l of linhas.slice(i + 1)) {
+    if (indent(l) === 0) break;
+    bloco.push(l);
+  }
+  if (!bloco.length) return 'incerto';
+  const nivel = indent(bloco[0]);
+  const p = bloco.findIndex((l) => indent(l) === nivel && /^\s*push:/.test(l));
+  if (p < 0) return 'nao';
+  const resto = bloco[p].replace(/^\s*push:\s*/, '').trim();
+  if (resto && !['{}', 'null', '~'].includes(resto)) return 'incerto';
+  const filhos = [];
+  for (const l of bloco.slice(p + 1)) {
+    if (indent(l) <= nivel) break;
+    filhos.push(l);
+  }
+  if (!filhos.length) return 'sim';
+  const lista = (chave) => {
+    const k = filhos.findIndex((l) => new RegExp(`^\\s*${chave}:`).test(l));
+    if (k < 0) return null;
+    const valor = filhos[k].replace(/^[^:]+:\s*/, '').trim();
+    const limpar = (s) => s.trim().replace(/^['"]|['"]$/g, '');
+    if (valor) return valor.replace(/[[\]]/g, '').split(',').map(limpar).filter(Boolean);
+    const itens = [];
+    for (const l of filhos.slice(k + 1)) {
+      if (indent(l) <= indent(filhos[k]) || !/^\s*-\s/.test(l)) break;
+      itens.push(limpar(l.replace(/^\s*-\s*/, '')));
+    }
+    return itens;
+  };
+  const glob = (b) => /[*?[!]/.test(b);
+  const branches = lista('branches');
+  const ignoradas = lista('branches-ignore');
+  const outros = filhos.some((l) => /^\s*paths(-ignore)?:/.test(l));
+  let resultado;
+  if (branches) resultado = branches.includes('main') ? 'sim' : branches.some(glob) ? 'incerto' : 'nao';
+  else if (ignoradas) resultado = ignoradas.includes('main') ? 'nao' : ignoradas.some(glob) ? 'incerto' : 'sim';
+  else if (lista('tags')) resultado = 'nao';
+  else resultado = 'incerto';
+  // Filtro de paths: publica só quando certos arquivos mudam, não a cada push.
+  return resultado === 'sim' && outros ? 'incerto' : resultado;
+}
+
+/**
  * Como o projeto publica: workflow de um provedor conhecido, script manual de deploy ou nada.
  * Não exige provedor nenhum: o resultado só descreve o que existe (seção 6 do harness.config).
  */
@@ -39,9 +98,7 @@ export function detectarDeploy(raiz) {
   for (const arquivo of workflows) {
     const conteudo = readFileSync(join(pasta, arquivo), 'utf8');
     const provedor = PROVEDORES.find((p) => p.marca.test(conteudo));
-    // Gatilho de push ativo (linhas comentadas não contam): workflow desligado só roda à mão (workflow_dispatch).
-    const ativo = conteudo.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
-    if (provedor) return { tipo: 'workflow', provedor: provedor.nome, arquivo, noPush: /^\s*push:/m.test(ativo) };
+    if (provedor) return { tipo: 'workflow', provedor: provedor.nome, arquivo, naMain: publicaNaMain(conteudo) };
   }
   const script = Object.keys(lerPackageJson(raiz)?.scripts ?? {}).find((n) => /^deploy(:|$)/.test(n));
   if (script) return { tipo: 'manual', script };
@@ -50,13 +107,18 @@ export function detectarDeploy(raiz) {
 
 /** Texto da primeira linha da seção 6 para o deploy detectado. */
 export function descreverDeploy(deploy) {
-  if (deploy.tipo === 'workflow' && !deploy.noPush) {
-    return `Como publica: o workflow \`.github/workflows/${deploy.arquivo}\` (${deploy.provedor}) existe, mas não roda no push da`
-      + ' `main`: só à mão (desligado). Registrar aqui por quê e quem decide religar.';
-  }
   if (deploy.tipo === 'workflow') {
-    return `Como publica: o workflow \`.github/workflows/${deploy.arquivo}\` publica no ${deploy.provedor} a cada push na \`main\`.`
-      + ' Registrar aqui se há preview de PR, o nome do secret e as variáveis de build.';
+    const wf = `o workflow \`.github/workflows/${deploy.arquivo}\` (${deploy.provedor})`;
+    if (deploy.naMain === 'sim') {
+      return `Como publica: ${wf} publica a cada push na \`main\`.`
+        + ' Registrar aqui se há preview de PR, o nome do secret e as variáveis de build.';
+    }
+    if (deploy.naMain === 'nao') {
+      return `Como publica: ${wf} existe, mas não publica no push da \`main\` (desligado ou com outros gatilhos).`
+        + ' Registrar aqui como se publica, por quê e quem decide mudar.';
+    }
+    return `Como publica: ${wf} existe; não deu para confirmar pelos gatilhos se publica a cada push na \`main\`.`
+      + ' Conferir o bloco `on:` e registrar aqui.';
   }
   if (deploy.tipo === 'manual') {
     return `Como publica: manual, pela pessoa, com \`npm run ${deploy.script}\` (sem workflow de deploy).`;
@@ -64,11 +126,16 @@ export function descreverDeploy(deploy) {
   return 'Como publica: ainda não definido. Descrever aqui (workflow, manual ou sem deploy), seguindo as regras abaixo.';
 }
 
-/** Dono e nome do repositório no GitHub, pelo remoto `origin`; sem remoto, a pasta e a org padrão. */
-function repoDoGithub(raiz) {
+/**
+ * Dono e nome do repositório no GitHub, pelo remoto `origin` (https, ssh e alias de ssh como `github.com-trabalho`).
+ * Sem remoto reconhecível, a org padrão e a pasta, com `doRemoto: false` (vira pendência).
+ */
+export function repoDoGithub(raiz) {
   const url = git(raiz, 'remote', 'get-url', 'origin') ?? '';
-  const achado = /github\.com[:/]([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(url.trim());
-  return achado ? { org: achado[1], repo: achado[2] } : { org: 'osceiatech', repo: basename(resolve(raiz)) };
+  const achado = /github\.com[^:/]*[:/]([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(url.trim());
+  return achado
+    ? { org: achado[1], repo: achado[2], doRemoto: true }
+    : { org: 'osceiatech', repo: basename(resolve(raiz)), doRemoto: false };
 }
 
 export function valoresDosPlaceholders(raiz, stack = osceiaStack(raiz)) {
@@ -168,6 +235,9 @@ export function bootstrap(raiz, { check = false } = {}) {
     pendencias.push('deploy não identificado (nem workflow de provedor conhecido nem script deploy*): descrever na seção 6 do harness.config como o projeto publica (references/deploy.md)');
   } else {
     pendencias.push(`deploy identificado (${deploy.tipo === 'workflow' ? `${deploy.provedor}, ${deploy.arquivo}` : `npm run ${deploy.script}`}): conferir a seção 6 contra as regras de references/deploy.md`);
+  }
+  if (!repoDoGithub(raiz).doRemoto) {
+    pendencias.push(`remoto origin não reconhecido como GitHub: ${valores.ORG}/${valores.REPO} é palpite — corrigir no passo 2 da seção 3 do harness.config`);
   }
   pendencias.push(`conferir em harness.config: repositório (${valores.ORG}/${valores.REPO}), comandos de verificação (lint? backend?) e exemplos`);
   pendencias.push('commit é por conta da pessoa: o agente não commita');
