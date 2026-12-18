@@ -54,14 +54,20 @@ jobs:
   build-e-deploy:
     runs-on: ubuntu-latest
     env:
-      VITE_API_URL: ${{ vars.VITE_API_URL_PRODUCAO || 'https://api.exemplo.com.br' }}   # só se o app tiver URL de API
+      # Só se o app tiver URL de API. Sem valor padrão: um exemplo como fallback iria para o ar e passaria na conferência
+      # do dist/ (o próprio valor está no build). Fallback só com a URL real de produção e decisão registrada.
+      VITE_API_URL: ${{ vars.VITE_API_URL_PRODUCAO }}
     steps:
-      - name: Conferir secret do Firebase
+      - name: Conferir secret e variável
         env:
           CONTA_DE_SERVICO: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_<PROJETO> }}
         run: |
           if [ -z "$CONTA_DE_SERVICO" ]; then
             echo "::error::Crie o secret FIREBASE_SERVICE_ACCOUNT_<PROJETO> (service account com Firebase Hosting Admin) em Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          if [ -z "$VITE_API_URL" ]; then
+            echo "::error::Crie a variável VITE_API_URL_PRODUCAO (URL da API de produção) em Settings > Secrets and variables > Actions > Variables."
             exit 1
           fi
       - uses: actions/checkout@v4
