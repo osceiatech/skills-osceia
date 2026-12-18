@@ -54,7 +54,7 @@ export function mesclarConfig(raiz) {
   const projeto = /^# Regras do agente · OSCEIA (.+)$/m.exec(atual)?.[1]?.trim() ?? valores.PROJETO;
   const modelo = readFileSync(join(TEMPLATES_DIR, CONFIG), 'utf8')
     .replace(/\{\{PROJETO\}\}/g, projeto)
-    .replace(/\{\{(REPO|WORKFLOW_AZURE)\}\}/g, (_, nome) => valores[nome]);
+    .replace(/\{\{(ORG|REPO|DEPLOY)\}\}/g, (_, nome) => valores[nome]);
 
   const doProjeto = dividir(atual);
   const doModelo = dividir(modelo);

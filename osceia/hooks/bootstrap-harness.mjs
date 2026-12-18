@@ -23,17 +23,62 @@ export function faltando(raiz) {
   return falta;
 }
 
+/** Provedores de deploy reconhecidos num workflow, pelo conteúdo do arquivo. */
+const PROVEDORES = [
+  { nome: 'Azure Static Web Apps', marca: /Azure\/static-web-apps-deploy|azure-static-web-apps/i },
+  { nome: 'Firebase Hosting', marca: /FirebaseExtended\/action-hosting-deploy|firebase(-tools)?\s+deploy/i },
+];
+
+/**
+ * Como o projeto publica: workflow de um provedor conhecido, script manual de deploy ou nada.
+ * Não exige provedor nenhum: o resultado só descreve o que existe (seção 6 do harness.config).
+ */
+export function detectarDeploy(raiz) {
+  const pasta = join(raiz, '.github', 'workflows');
+  const workflows = existsSync(pasta) ? readdirSync(pasta).filter((n) => /\.ya?ml$/.test(n)).sort() : [];
+  for (const arquivo of workflows) {
+    const conteudo = readFileSync(join(pasta, arquivo), 'utf8');
+    const provedor = PROVEDORES.find((p) => p.marca.test(conteudo));
+    // Gatilho de push ativo (linhas comentadas não contam): workflow desligado só roda à mão (workflow_dispatch).
+    const ativo = conteudo.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+    if (provedor) return { tipo: 'workflow', provedor: provedor.nome, arquivo, noPush: /^\s*push:/m.test(ativo) };
+  }
+  const script = Object.keys(lerPackageJson(raiz)?.scripts ?? {}).find((n) => /^deploy(:|$)/.test(n));
+  if (script) return { tipo: 'manual', script };
+  return { tipo: 'nenhum' };
+}
+
+/** Texto da primeira linha da seção 6 para o deploy detectado. */
+export function descreverDeploy(deploy) {
+  if (deploy.tipo === 'workflow' && !deploy.noPush) {
+    return `Como publica: o workflow \`.github/workflows/${deploy.arquivo}\` (${deploy.provedor}) existe, mas não roda no push da`
+      + ' `main`: só à mão (desligado). Registrar aqui por quê e quem decide religar.';
+  }
+  if (deploy.tipo === 'workflow') {
+    return `Como publica: o workflow \`.github/workflows/${deploy.arquivo}\` publica no ${deploy.provedor} a cada push na \`main\`.`
+      + ' Registrar aqui se há preview de PR, o nome do secret e as variáveis de build.';
+  }
+  if (deploy.tipo === 'manual') {
+    return `Como publica: manual, pela pessoa, com \`npm run ${deploy.script}\` (sem workflow de deploy).`;
+  }
+  return 'Como publica: ainda não definido. Descrever aqui (workflow, manual ou sem deploy), seguindo as regras abaixo.';
+}
+
+/** Dono e nome do repositório no GitHub, pelo remoto `origin`; sem remoto, a pasta e a org padrão. */
+function repoDoGithub(raiz) {
+  const url = git(raiz, 'remote', 'get-url', 'origin') ?? '';
+  const achado = /github\.com[:/]([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(url.trim());
+  return achado ? { org: achado[1], repo: achado[2] } : { org: 'osceiatech', repo: basename(resolve(raiz)) };
+}
+
 export function valoresDosPlaceholders(raiz, stack = osceiaStack(raiz)) {
-  const repo = basename(resolve(raiz));
+  const { org, repo } = repoDoGithub(raiz);
   const semPrefixo = repo.replace(/^osceia-/, '');
-  const pastaWorkflows = join(raiz, '.github', 'workflows');
-  const workflow = existsSync(pastaWorkflows)
-    ? readdirSync(pastaWorkflows).filter((n) => /^azure-static-web-apps-.*\.yml$/.test(n)).sort()[0]
-    : undefined;
   return {
     PROJETO: semPrefixo.charAt(0).toUpperCase() + semPrefixo.slice(1),
+    ORG: org,
     REPO: repo,
-    WORKFLOW_AZURE: workflow ?? 'azure-static-web-apps-<ID>.yml',
+    DEPLOY: descreverDeploy(detectarDeploy(raiz)),
     VERSAO: lerPackageJson(raiz)?.version ?? '0.0.0',
     BOOTSTRAP_SHA: git(raiz, 'rev-parse', '--verify', '-q', 'origin/main') || git(raiz, 'rev-parse', '--verify', '-q', 'HEAD') || '',
     ARQUIVO_VERSAO: stack === 'angular' ? 'src/app/core/versao.ts' : 'src/versao.ts',
@@ -91,7 +136,7 @@ export function bootstrap(raiz, { check = false } = {}) {
       mkdirSync(dirname(destino), { recursive: true });
       // Sempre LF: hooks git com CRLF quebram no sh (inclusive no Git for Windows).
       const conteudo = paraLF(readFileSync(join(TEMPLATES_DIR, rel), 'utf8')).replace(
-        /\{\{(PROJETO|REPO|WORKFLOW_AZURE|VERSAO|BOOTSTRAP_SHA|ARQUIVO_VERSAO)\}\}/g,
+        /\{\{(PROJETO|ORG|REPO|DEPLOY|VERSAO|BOOTSTRAP_SHA|ARQUIVO_VERSAO)\}\}/g,
         (_, nome) => valores[nome],
       );
       writeFileSync(destino, conteudo);
@@ -118,11 +163,13 @@ export function bootstrap(raiz, { check = false } = {}) {
   const ler = (rel) => (existsSync(join(raiz, rel)) ? readFileSync(join(raiz, rel), 'utf8') : '');
   if (!ler('AGENTS.md').includes('harness.config')) pendencias.push("AGENTS.md existente não cita .agents/harness.config — acrescentar a seção 'Regras do agente (harness)'");
   if (!ler('.gitattributes').includes('.githooks/')) pendencias.push('.gitattributes existente sem a regra ".githooks/* text eol=lf" — acrescentar (hooks com CRLF quebram no Windows)');
-  const pastaWorkflows = join(raiz, '.github', 'workflows');
-  const temAzure = existsSync(pastaWorkflows)
-    && readdirSync(pastaWorkflows).some((n) => n.endsWith('.yml') && ler(`.github/workflows/${n}`).includes('azure-static-web-apps'));
-  if (!temAzure) pendencias.push('não há workflow Azure em .github/workflows — ajustar a seção 6 do harness.config');
-  pendencias.push(`conferir em harness.config: repositório (${valores.REPO}), comandos de verificação (lint? backend?) e exemplos`);
+  const deploy = detectarDeploy(raiz);
+  if (deploy.tipo === 'nenhum') {
+    pendencias.push('deploy não identificado (nem workflow de provedor conhecido nem script deploy*): descrever na seção 6 do harness.config como o projeto publica (references/deploy.md)');
+  } else {
+    pendencias.push(`deploy identificado (${deploy.tipo === 'workflow' ? `${deploy.provedor}, ${deploy.arquivo}` : `npm run ${deploy.script}`}): conferir a seção 6 contra as regras de references/deploy.md`);
+  }
+  pendencias.push(`conferir em harness.config: repositório (${valores.ORG}/${valores.REPO}), comandos de verificação (lint? backend?) e exemplos`);
   pendencias.push('commit é por conta da pessoa: o agente não commita');
 
   console.log('Criados.');
