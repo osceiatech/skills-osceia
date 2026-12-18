@@ -78,8 +78,8 @@ Mescle com os hooks já existentes (ex.: o `rtk hook claude` do RTK em `PreToolU
 
 ## Harness do projeto (bloqueante)
 
-Arquivos em `templates/harness/` (placeholders: `{{PROJETO}}`, `{{REPO}}`, `{{WORKFLOW_AZURE}}`, `{{VERSAO}}`,
-`{{BOOTSTRAP_SHA}}`, `{{ARQUIVO_VERSAO}}`):
+Arquivos em `templates/harness/` (placeholders: `{{PROJETO}}`, `{{ORG}}` e `{{REPO}}` (do remoto `origin`), `{{DEPLOY}}`
+(deploy detectado, seção 6), `{{VERSAO}}`, `{{BOOTSTRAP_SHA}}`, `{{ARQUIVO_VERSAO}}`):
 
 | Arquivo | Função |
 |---|---|
@@ -87,9 +87,10 @@ Arquivos em `templates/harness/` (placeholders: `{{PROJETO}}`, `{{REPO}}`, `{{WO
 | `.githooks/pre-commit` | Chama o guard: sem commit na `main`; código só com pesquisa + branch + spec |
 | `.gitattributes` | Força LF em `.githooks/*` e `*.sh` (hooks com CRLF quebram no Windows) |
 | `.githooks/commit-msg` | Recusa mensagem com `Co-Authored-By:` de Claude/Anthropic ou "Generated with Claude Code" |
-| `.githooks/pre-push` | Bloqueia push na `main`; roda `npm test` e `npm run build`; grava o carimbo |
+| `.githooks/pre-push` | Bloqueia push na `main`; roda `scripts/verificacao.mjs` e os padrões; grava o carimbo com o resumo |
+| `scripts/verificacao.mjs` | Typecheck e lint (se existirem), `npm test -- --no-watch` e build, parando no primeiro erro; escreve o resumo (comandos, total de testes e contagem por arquivo; por arquivo com Vitest, pelo reporter JSON) |
 | `scripts/guard-implementacao.mjs` | Lógica do guard (modos `commit` e `claude`) |
-| `scripts/carimbo.mjs` | Gera/confere `refs/verificacoes/<sha>` |
+| `scripts/carimbo.mjs` | Gera/confere `refs/verificacoes/<sha>`: tag anotada com o resumo; `conferir` escreve o resumo no Summary do CI; aceita o carimbo antigo (ref leve) sem detalhes |
 | `scripts/instalar-hooks.mjs` | `npm install` → `core.hooksPath .githooks` |
 | `.claude/settings.json` | PreToolUse: bloqueia Edit/Write fora do fluxo; `attribution` vazio desliga o `Co-Authored-By`/"Generated with Claude Code" do Claude Code |
 | `.github/workflows/ci.yml` | Confere carimbo, checklist, `Closes #<issue>` e reprova PR que credite Claude/IA (não roda testes); pula a branch `release-please--*` |
@@ -99,8 +100,9 @@ Arquivos em `templates/harness/` (placeholders: `{{PROJETO}}`, `{{REPO}}`, `{{WO
 | `.github/ISSUE_TEMPLATE/*`, `PULL_REQUEST_TEMPLATE.md`, `git-commit-instructions.md` | Formatos obrigatórios |
 | `AGENTS.md`, `.claude/CLAUDE.md` | Regras Angular + ponteiro para o harness |
 
-O workflow de deploy Azure (`azure-static-web-apps-*.yml`) é específico de cada projeto e
-**não** está nos templates.
+O deploy é específico de cada projeto e **não** está nos templates: o harness não exige provedor. O `bootstrap-harness`
+detecta workflow de Azure Static Web Apps ou Firebase Hosting (inclusive desligado), script `deploy*` ou nada, e descreve
+na seção 6 (do projeto). Regras de segurança e eficiência e modelos de workflow: `references/deploy.md`.
 
 Fluxo para corrigir o enforcement: alterar em `templates/harness/` → subir a versão do plugin → em cada projeto, a skill detecta e oferece `atualizar-harness.mjs --apply` (branch `chore/atualizar-harness-<versão>`, via expressa)
 → commit, push e PR pela seção 1 do `harness.config` (a regra de git vale para a própria manutenção).

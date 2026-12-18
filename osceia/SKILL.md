@@ -35,6 +35,7 @@ Para templates, exemplos e detalhes, consulte os arquivos em `references/`:
 - `references/supabase.md` — Integração Supabase: SupabaseService, stores, Edge Functions
 - `references/twenty-crm.md` — Integração com o Twenty CRM e convenção de prefixos do osceia-api
 - `references/structure.md` — Estrutura de pastas, nomenclatura, checklist de PR
+- `references/deploy.md` — Deploy sem provedor fixo: regras de segurança e eficiência e modelos (Firebase Hosting, Azure SWA)
 - `references/governance-hooks.md` — Hooks do Claude Code para as regras de governança (`hooks/`)
 - `references/primeng-migration.md` — Plano de saída do PrimeNG: estado por projeto e equivalentes
 - `references/versionamento.md` — SemVer, release-please, `npm run release:pr` e a versão na tela
@@ -68,8 +69,9 @@ outra ação:
    etapa que falhou. Para corrigir o harness: `node "${CLAUDE_SKILL_DIR}/hooks/bootstrap-harness.mjs" --check`.
    Se faltar algo, rodar sem `--check`: ele cria só o que não existe (nunca sobrescreve),
    a partir de `templates/harness/`, adiciona `prepare`/`carimbo`/`release:pr` ao `package.json`, liga
-   o `core.hooksPath` e lista as pendências manuais (workflow Azure, repositório e comandos
-   no `harness.config`). Cumprir as pendências ou avisar o usuário.
+   o `core.hooksPath` e lista as pendências manuais (deploy detectado ou a descrever na seção 6,
+   repositório e comandos no `harness.config`). O harness não exige provedor de deploy: Azure,
+   Firebase, script manual ou nenhum ficam na seção 6 do projeto (`references/deploy.md`). Cumprir as pendências ou avisar o usuário.
    **Atualizar o harness:** se o projeto já tem harness mas ele está atrás da versão desta skill
    (o hook avisa "HARNESS DESATUALIZADO"; ou `node "${CLAUDE_SKILL_DIR}/hooks/atualizar-harness.mjs"`
    devolve exit 1), mostrar ao usuário o que mudaria e **perguntar** se atualiza agora. Só com "sim":
@@ -406,12 +408,14 @@ Fonte da verdade: `.agents/harness.config` de cada projeto (modelo em
   sem autorização explícita **para aquela ação**. Autorização vale uma vez; "pode seguir" não autoriza.
 - **Ninguém faz push na `main`** (pessoa ou agente). Tudo entra por PR de branch
   `<tipo>/<issue>-<slug>`. Tipos: feat, fix, refactor, docs, test, chore.
-  Push na `main` dispara deploy automático na Azure.
+  Se o projeto publica a cada push na `main` (seção 6 do `harness.config`), esse push vai para produção.
 - **Nada é implementado na `main`** — nem pequeno, nem urgente. Lá só se escreve pesquisa em `.notebook/`.
 - **Camadas de proteção:** `.githooks/pre-commit` (guard: sem pesquisa+branch+spec não commita código),
-  `.githooks/pre-push` (roda `npm test` e `npm run build`, grava o carimbo `refs/verificacoes/<sha>`),
+  `.githooks/pre-push` (roda typecheck e lint, se existirem, `npm test` e `npm run build` e grava o carimbo
+  `refs/verificacoes/<sha>`, uma tag anotada com o resumo: comandos, total de testes e contagem por arquivo),
   `.claude/settings.json` PreToolUse (bloqueia Edit/Write fora do fluxo) e `ci.yml` (confere
-  carimbo, checklist do PR e `Closes #<issue>`). O CI **não** roda testes — roda na máquina.
+  carimbo, checklist do PR e `Closes #<issue>`, e mostra o resumo do carimbo no Summary). O CI **não** roda
+  testes — roda na máquina.
 - **Proibido** `--no-verify`, desligar `core.hooksPath`, editar o guard para se liberar,
   criar `refs/verificacoes/*` à mão ou mergear PR com check vermelho.
 - Commits: Conventional Commits em PT-BR, verbo no imperativo, título ≤ 72 caracteres
