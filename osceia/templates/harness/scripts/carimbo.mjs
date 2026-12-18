@@ -48,11 +48,16 @@ const [comando, arg1, arg2, arg3] = process.argv.slice(2);
 
 try {
   if (comando === 'gerar') {
-    const resumo = arg3 && existsSync(arg3) ? readFileSync(arg3, 'utf8') : '';
-    const tag = criarTag(arg1, resumo);
-    // "+" só nesta ref: repetir o push do mesmo commit troca o resumo antigo pelo novo (a ref é do carimbo, não de branch).
-    git(['push', '--no-verify', '--quiet', arg2, `+${tag}:${refDe(arg1)}`]);
-    console.log(`Carimbo gravado no remoto: ${refDe(arg1)}`);
+    // O que se empurra pode ser uma tag anotada: o carimbo é sempre do commit para onde ela aponta.
+    const sha = git(['rev-parse', '--verify', '--quiet', `${arg1}^{commit}`]);
+    if (git(['ls-remote', arg2, refDe(sha)])) {
+      // Sem push forçado: o carimbo existente do mesmo commit fica (o remoto pode proibir reescrever refs/verificacoes/*).
+      console.log(`Carimbo já existe no remoto: ${refDe(sha)}`);
+    } else {
+      const resumo = arg3 && existsSync(arg3) ? readFileSync(arg3, 'utf8') : '';
+      git(['push', '--no-verify', '--quiet', arg2, `${criarTag(sha, resumo)}:${refDe(sha)}`]);
+      console.log(`Carimbo gravado no remoto: ${refDe(sha)}`);
+    }
   } else if (comando === 'mostrar' || comando === 'conferir') {
     const sha = comando === 'mostrar' ? git(['rev-parse', 'HEAD']) : arg1;
     const remoto = (comando === 'mostrar' ? arg1 : arg2) ?? 'origin';
