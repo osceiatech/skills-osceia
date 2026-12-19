@@ -30,7 +30,7 @@ const ARQUIVOS_HARNESS = [
   '.github/git-commit-instructions.md', '.github/ISSUE_TEMPLATE/', '.github/PULL_REQUEST_TEMPLATE.md',
   '.github/workflows/ci.yml', '.github/workflows/release-please.yml', '.release-please-manifest.json',
   'release-please-config.json', 'AGENTS.md', 'package.json', 'scripts/carimbo.mjs', 'scripts/guard-implementacao.mjs',
-  'scripts/instalar-hooks.mjs', 'scripts/release.mjs', 'scripts/verificar-padroes.mjs',
+  'scripts/instalar-hooks.mjs', 'scripts/release.mjs', 'scripts/verificacao.mjs', 'scripts/verificar-padroes.mjs',
 ];
 const doHarness = (r) => ARQUIVOS_HARNESS.some((p) => (p.endsWith('/') ? r.startsWith(p) : r === p));
 const SPEC = ['spec.md', 'design.md', 'tasks.md'];
