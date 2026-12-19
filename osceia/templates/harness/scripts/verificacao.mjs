@@ -28,13 +28,31 @@ export function comandos(scripts = {}, { lint = false, relatorioJson = null } = 
   const lista = [];
   if (scripts.typecheck) lista.push({ nome: 'typecheck', args: ['run', 'typecheck'] });
   if (lint && scripts.lint) lista.push({ nome: 'lint', args: ['run', 'lint'] });
+  lista.push(comandoDeTestes(scripts, relatorioJson));
+  lista.push({ nome: 'build', args: ['run', 'build'] });
+  return lista;
+}
+
+/** Comando de testes; com Vitest e relatório pedido, acrescenta o reporter JSON. */
+function comandoDeTestes(scripts, relatorioJson) {
   const testes = { nome: 'testes', args: ['test', '--', '--no-watch'] };
   if (relatorioJson && /\bvitest\b/.test(scripts.test ?? '')) {
     testes.extras = ['--reporter=default', '--reporter=json', `--outputFile.json=${relatorioJson}`];
   }
-  lista.push(testes);
-  lista.push({ nome: 'build', args: ['run', 'build'] });
-  return lista;
+  return testes;
+}
+
+/** Contagem dos testes: do relatório JSON, se existir e for legível; senão, do texto da saída. Apaga o relatório. */
+function contarTestes(saida, relatorio) {
+  if (!existsSync(relatorio)) return lerTestes(saida);
+  let testes;
+  try {
+    testes = lerRelatorioJson(readFileSync(relatorio, 'utf8'));
+  } catch {
+    testes = lerTestes(saida); // Relatório ilegível: fica a contagem do texto.
+  }
+  rmSync(relatorio, { force: true });
+  return testes;
 }
 
 /**
@@ -125,17 +143,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.stderr.write(`\nverificação: npm ${comando.args.join(' ')}\n`);
     const r = await rodar(comando);
     resultados.push(r);
-    if (comando.nome === 'testes') {
-      testes = lerTestes(r.saida);
-      if (existsSync(relatorio)) {
-        try {
-          testes = lerRelatorioJson(readFileSync(relatorio, 'utf8'));
-        } catch {
-          // Relatório ilegível: fica a contagem do texto.
-        }
-        rmSync(relatorio, { force: true });
-      }
-    }
+    if (comando.nome === 'testes') testes = contarTestes(r.saida, relatorio);
     if (!r.ok) {
       console.error(`verificação: falhou: npm ${comando.args.join(' ')}. Push cancelado.`);
       process.exit(1);
