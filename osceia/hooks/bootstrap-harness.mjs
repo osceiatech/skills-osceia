@@ -1,23 +1,16 @@
 // Cria, SEM sobrescrever, os arquivos do harness OSCEA que faltam no projeto.
-// Uso: node bootstrap-harness.mjs [--check] [raiz-do-projeto]
-//   --check  só lista o que falta (exit 1 se faltar algo); não cria nada.
+// Uso: node bootstrap-harness.mjs [--check] [--generico] [raiz-do-projeto]
+//   --check     só lista o que falta (exit 1 se faltar algo); não cria nada.
+//   --generico  trata o repositório como de stack genérica (nem Angular nem React), mesmo fora de um workspace.
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { TEMPLATES_DIR, ehPrincipal, git, lerPackageJson, osceiaStack, paraLF } from './lib.mjs';
+import { arquivosDoHarness, ehPrincipal, git, lerPackageJson, modeloDoConfig, osceiaStack, paraLF } from './lib.mjs';
 
 const PASTAS_DO_GUARD = ['.notebook', '.specs/features'];
 
-/** Lista recursiva dos arquivos de `pasta`, relativos a ela e com barras normais. */
-function listarArquivos(pasta, prefixo = '') {
-  return readdirSync(join(pasta, prefixo), { withFileTypes: true }).flatMap((item) => {
-    const rel = prefixo ? `${prefixo}/${item.name}` : item.name;
-    return item.isDirectory() ? listarArquivos(pasta, rel) : [rel];
-  });
-}
-
-/** O que falta do harness em `raiz` (arquivos, pastas terminadas em "/" e .notebook/INDEX.md). */
-export function faltando(raiz) {
-  const falta = listarArquivos(TEMPLATES_DIR).filter((rel) => !existsSync(join(raiz, rel)));
+/** O que falta do harness em `raiz` (arquivos, pastas terminadas em "/" e .notebook/INDEX.md), conforme a stack. */
+export function faltando(raiz, stack = osceiaStack(raiz)) {
+  const falta = [...arquivosDoHarness(raiz, stack).keys()].filter((rel) => !existsSync(join(raiz, rel)));
   for (const pasta of PASTAS_DO_GUARD) if (!existsSync(join(raiz, pasta))) falta.push(`${pasta}/`);
   if (!existsSync(join(raiz, '.notebook', 'INDEX.md'))) falta.push('.notebook/INDEX.md');
   return falta;
@@ -175,13 +168,26 @@ function ajustarPackageJson(raiz) {
   for (const f of feitos) console.log(`package.json: ${f}.`);
 }
 
-export function bootstrap(raiz, { check = false } = {}) {
-  const stack = osceiaStack(raiz);
+/** Conteúdo do arquivo do harness `rel` para o projeto: modelo da stack, sempre em LF, com os placeholders trocados. */
+function conteudoDoModelo(rel, origem, stack, valores) {
+  // Sempre LF: hooks git com CRLF quebram no sh (inclusive no Git for Windows).
+  const modelo = rel === '.agents/harness.config' ? modeloDoConfig(stack) : paraLF(readFileSync(origem, 'utf8'));
+  return modelo.replace(
+    /\{\{(PROJETO|ORG|REPO|DEPLOY|VERSAO|BOOTSTRAP_SHA|ARQUIVO_VERSAO)\}\}/g,
+    (_, nome) => valores[nome],
+  );
+}
+
+/**
+ * Cria o harness que falta em `raiz`. `stack` força a stack (ex.: "generico" para um repositório de workspace);
+ * sem ela, vale a detectada. Devolve 0, ou 1 com `check` quando falta algo.
+ */
+export function bootstrap(raiz, { check = false, stack = osceiaStack(raiz) } = {}) {
   if (!stack) {
-    console.error(`bootstrap-harness: ${raiz} não é um projeto Angular nem React (sem angular.json nem react no package.json).`);
+    console.error(`bootstrap-harness: ${raiz} não é projeto OSCEIA (nem Angular, nem React, nem repositório de um workspace OSCEIA). Num workspace, use hooks/workspace.mjs.`);
     return 0;
   }
-  const falta = faltando(raiz);
+  const falta = faltando(raiz, stack);
   if (!falta.length) {
     console.log('harness OSCEA completo.');
     return 0;
@@ -191,6 +197,7 @@ export function bootstrap(raiz, { check = false } = {}) {
   if (check) return 1;
 
   const valores = valoresDosPlaceholders(raiz, stack);
+  const modelos = arquivosDoHarness(raiz, stack);
   for (const rel of falta) {
     const destino = join(raiz, rel);
     if (rel.endsWith('/')) {
@@ -201,12 +208,7 @@ export function bootstrap(raiz, { check = false } = {}) {
       writeFileSync(destino, `# .notebook\n> Project intelligence — read before every mission\n\nLast updated: ${hoje}\n`);
     } else {
       mkdirSync(dirname(destino), { recursive: true });
-      // Sempre LF: hooks git com CRLF quebram no sh (inclusive no Git for Windows).
-      const conteudo = paraLF(readFileSync(join(TEMPLATES_DIR, rel), 'utf8')).replace(
-        /\{\{(PROJETO|ORG|REPO|DEPLOY|VERSAO|BOOTSTRAP_SHA|ARQUIVO_VERSAO)\}\}/g,
-        (_, nome) => valores[nome],
-      );
-      writeFileSync(destino, conteudo);
+      writeFileSync(destino, conteudoDoModelo(rel, modelos.get(rel), stack, valores));
       if (rel.startsWith('.githooks/')) chmodSync(destino, 0o755);
     }
   }
@@ -214,6 +216,7 @@ export function bootstrap(raiz, { check = false } = {}) {
   // --- Pós-criação: o que dá para automatizar sem risco ---
   const pendencias = [];
   if (lerPackageJson(raiz)) ajustarPackageJson(raiz);
+  else if (stack === 'generico') pendencias.push('sem package.json: ligar os hooks com "node scripts/instalar-hooks.mjs" em cada clone (não há npm install para fazer isso) e listar os comandos de verificação na seção 2 do harness.config');
   else pendencias.push('adicionar em package.json: "prepare": "node scripts/instalar-hooks.mjs", "carimbo": "node scripts/carimbo.mjs mostrar" e "release:pr": "node scripts/release.mjs"');
 
   if (falta.includes('release-please-config.json')) {
@@ -240,7 +243,8 @@ export function bootstrap(raiz, { check = false } = {}) {
     pendencias.push(`remoto origin não reconhecido como GitHub: ${valores.ORG}/${valores.REPO} é palpite — corrigir no passo 2 da seção 3 do harness.config`);
   }
   pendencias.push(`conferir em harness.config: repositório (${valores.ORG}/${valores.REPO}), comandos de verificação (lint? backend?) e exemplos`);
-  pendencias.push('commit é por conta da pessoa: o agente não commita');
+  if (stack === 'generico') pendencias.push('seção 2 do harness.config: listar os comandos de verificação do repositório (ou "# sem-verificacao: <motivo>"); sem isso o pre-push recusa');
+  pendencias.push('commit é por conta da pessoa, numa branch chore/atualizar-harness (a via expressa aceita só arquivos do harness): na main o guard recusa');
 
   console.log('Criados.');
   console.log('Pendências:');
@@ -252,5 +256,6 @@ if (ehPrincipal(import.meta.url)) {
   const args = process.argv.slice(2);
   const check = args.includes('--check');
   const raiz = resolve(args.find((a) => !a.startsWith('--')) ?? process.cwd());
-  process.exitCode = bootstrap(raiz, { check });
+  const stack = args.includes('--generico') ? 'generico' : osceiaStack(raiz);
+  process.exitCode = bootstrap(raiz, { check, stack });
 }

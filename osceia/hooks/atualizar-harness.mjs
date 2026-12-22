@@ -14,7 +14,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { bootstrap, faltando, valoresDosPlaceholders } from './bootstrap-harness.mjs';
-import { HOOKS_DIR, TEMPLATES_DIR, ehPrincipal, git, osceiaStack, paraLF } from './lib.mjs';
+import { HOOKS_DIR, TEMPLATES_DIR, ehPrincipal, git, modeloDoConfig, osceiaStack, paraLF } from './lib.mjs';
 import { divergentes, sync } from './sync-harness.mjs';
 
 export const SECOES_DO_PROJETO = new Set(['2', '6']);
@@ -49,10 +49,12 @@ export function mesclarConfig(raiz) {
   const arquivo = join(raiz, CONFIG);
   if (!existsSync(arquivo)) return null;
   const atual = readFileSync(arquivo, 'utf8');
-  const valores = valoresDosPlaceholders(raiz);
+  const stack = osceiaStack(raiz);
+  const valores = valoresDosPlaceholders(raiz, stack);
   // O nome do projeto pode ter sido ajustado à mão no título: preservar.
   const projeto = /^# Regras do agente · OSCEIA (.+)$/m.exec(atual)?.[1]?.trim() ?? valores.PROJETO;
-  const modelo = readFileSync(join(TEMPLATES_DIR, CONFIG), 'utf8')
+  // Em stack genérica, a seção 2 do modelo é a dos comandos do próprio repositório (só para apontar diferença: é do projeto).
+  const modelo = modeloDoConfig(stack)
     .replace(/\{\{PROJETO\}\}/g, projeto)
     .replace(/\{\{(ORG|REPO|DEPLOY)\}\}/g, (_, nome) => valores[nome]);
 
@@ -146,7 +148,7 @@ function prepararBranch(raiz, plano, aqui) {
 
 export function atualizar(raiz, { apply = false, aqui = false } = {}) {
   if (!osceiaStack(raiz)) {
-    console.log('atualizar-harness: não é projeto Angular nem React; nada a fazer.');
+    console.log('atualizar-harness: não é projeto OSCEIA (Angular, React ou repositório de workspace); nada a fazer.');
     return 0;
   }
   const plano = planejar(raiz);
