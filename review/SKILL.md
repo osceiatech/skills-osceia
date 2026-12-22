@@ -1,78 +1,107 @@
 ---
 name: review
-description: Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes — Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/PRD asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to "review since X".
+description: Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes — Standards (does the code follow this repo's documented coding standards and the stack checklists for Angular, React and TypeScript?) and Spec (does the code match what the originating GitHub issue and the spec in .specs/ asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to "review since X". It is step 6 (code review) of the OSCEIA flow, with /code-review and /security-review.
 ---
 
 # Review
 
-Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
+Revisão em dois eixos do diff entre `HEAD` e um ponto fixo:
 
-- **Standards** — does the code conform to this repo's documented coding standards?
-- **Spec** — does the code faithfully implement the originating issue / PRD / spec?
+- **Standards**: o código segue os padrões documentados do repositório e os checklists da stack (Angular, React, TypeScript)?
+- **Spec**: o código implementa fielmente a issue e a spec de origem?
 
-Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings.
+Os dois eixos rodam como **subagentes em paralelo**, para um não contaminar o contexto do outro, e esta skill junta os achados.
 
-The issue tracker should have been provided to you — run `/setup-matt-pocock-skills` if `docs/agents/issue-tracker.md` is missing.
+Nos projetos OSCEIA esta é uma das três etapas obrigatórias do code review (`.agents/harness.config`, seção 3, passo 6),
+junto com `/code-review` e `/security-review`. O resultado vai para `.specs/features/<issue>-<slug>/review.md`
+(`node scripts/revisao.mjs registrar`).
 
-## Process
+## Processo
 
-### 1. Pin the fixed point
+### 1. Fixar o ponto de comparação
 
-Whatever the user said is the fixed point — a commit SHA, branch name, tag, `main`, `HEAD~5`, etc. Don't be opinionated; pass it through. If they didn't specify one, ask: "Review against what — a branch, a commit, or `main`?" Don't proceed until you have it.
+Use o que a pessoa disser: SHA, branch, tag, `main`, `HEAD~5` etc. Sem nada dito: num repositório com
+`.agents/harness.config` (OSCEIA), o ponto é a `main` (`origin/main`, se existir), porque toda branch sai dela. Fora disso,
+pergunte: "Revisar contra o quê: uma branch, um commit ou a `main`?", e não siga sem a resposta.
 
-Capture the diff command once: `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). Also note the list of commits via `git log <fixed-point>..HEAD --oneline`.
+Guarde o comando do diff uma vez: `git diff <ponto>...HEAD` (três pontos: compara com o merge-base). Inclua também o que
+ainda não foi commitado (`git diff HEAD` e `git status --short`): fora do modo vibecoder, a revisão acontece antes do
+commit. Liste os commits com `git log <ponto>..HEAD --oneline`.
 
-### 2. Identify the spec source
+### 2. Achar a spec
 
-Look for the originating spec, in this order:
+Nesta ordem:
 
-1. Issue references in the commit messages (`#123`, `Closes #45`, GitLab `!67`, etc.) — fetch via the workflow in `docs/agents/issue-tracker.md`.
-2. A path the user passed as an argument.
-3. A PRD/spec file under `docs/`, `specs/`, or `.scratch/` matching the branch name or feature.
-4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
+1. **Spec da branch:** a branch segue `<tipo>/<issue>-<slug>`; a spec fica em `.specs/features/<issue>-<slug>/`
+   (`spec.md`, `design.md`, `tasks.md`).
+2. **Issue do GitHub:** o número da branch ou as referências nos commits (`#123`, `Closes #45`, `Refs #45`). Ler com
+   `gh issue view <n>`: o corpo tem `Contexto`, `DOR` e `DOD`, e o DOD são os critérios de aceite.
+3. Um caminho que a pessoa passou como argumento.
+4. Um PRD/spec em `docs/`, `specs/` ou `.scratch/` com o nome da branch ou da feature.
+5. Nada disso: pergunte onde está a spec. Se não houver, o subagente **Spec** não roda e o relatório diz "sem spec".
 
-### 3. Identify the standards sources
+Sem `gh` ou sem login: use só a spec em `.specs/` e avise que a issue não foi lida.
 
-Anything in the repo that documents how code should be written. Common locations:
+### 3. Achar as fontes de padrão
 
-- `CLAUDE.md`, `AGENTS.md`
-- `CONTRIBUTING.md`
-- `CONTEXT.md`, `CONTEXT-MAP.md`, per-context `CONTEXT.md` files
-- `docs/adr/` (architectural decisions are standards)
-- `.editorconfig`, `eslint.config.*`, `biome.json`, `prettier.config.*`, `tsconfig.json` (machine-enforced standards — note them but don't re-check what tooling already checks)
-- Any `STYLE.md`, `STANDARDS.md`, `STYLEGUIDE.md`, or similar at the repo root or under `docs/`
+Tudo o que documenta como o código deve ser escrito:
 
-Collect the list of files. The **Standards** sub-agent will read them.
+- `AGENTS.md`, `CLAUDE.md`, `.claude/CLAUDE.md`, `.agents/harness.config` (OSCEIA: fluxo, dados pessoais, segredos)
+- `CONTRIBUTING.md`, `CONTEXT.md`, `docs/adr/` (decisões de arquitetura são padrão)
+- `.editorconfig`, `eslint.config.*`, `biome.json`, `prettier.config.*`, `tsconfig.json` (padrões que ferramentas já
+  checam: citar, mas não rechecar)
+- `STYLE.md`, `STANDARDS.md`, `STYLEGUIDE.md` ou parecidos, na raiz ou em `docs/`
 
-### 4. Spawn both sub-agents in parallel
+**Checklists da stack** (em `${CLAUDE_SKILL_DIR}/references/`, de awesome-skills/code-review-skill, MIT), conforme o diff:
 
-Send a single message with two `Agent` tool calls. Use the `general-purpose` subagent for both.
+| Diff toca em | Checklist |
+|---|---|
+| projeto com `angular.json` | `references/angular.md` |
+| projeto com `react` no `package.json` | `references/react.md` |
+| qualquer `.ts`/`.tsx` (inclusive Deno) | `references/typescript.md` |
 
-**Standards sub-agent prompt** — include:
+Partes do `angular.md` estão em chinês: leia normalmente e relate em português. Em conflito com as regras do repositório
+(ex.: o `AGENTS.md` da OSCEIA manda não declarar `OnPush` no Angular 22+ e proíbe `ngClass`), **vale o repositório**: o
+checklist completa as regras, não as substitui.
 
-- The full diff command and commit list.
-- The list of standards-source files you found in step 3.
-- The brief: "Read the standards docs. Then read the diff. Report — per file/hunk where relevant — every place the diff violates a documented standard. Cite the standard (file + the rule). Distinguish hard violations from judgement calls. Skip anything tooling enforces. Under 400 words."
+### 4. Disparar os dois subagentes em paralelo
 
-**Spec sub-agent prompt** — include:
+Uma única mensagem com duas chamadas `Agent`, as duas com o subagente `general-purpose`.
 
-- The diff command and commit list.
-- The path or fetched contents of the spec.
-- The brief: "Read the spec. Then read the diff. Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Under 400 words."
+**Prompt do subagente Standards**, com:
 
-If the spec is missing, skip the Spec sub-agent and note this in the final report.
+- o comando do diff, a lista de commits e se há mudança não commitada;
+- os arquivos de padrão do passo 3 e os caminhos absolutos dos checklists da stack que se aplicam;
+- a instrução: "Leia os padrões e os checklists. Depois leia o diff. Relate, por arquivo/trecho, cada ponto em que o
+  diff viola um padrão documentado ou um item do checklist. Cite a fonte (arquivo + regra). Separe violação clara de
+  questão de julgamento. Pule o que ferramenta já checa. Em conflito entre checklist e regra do repositório, vale o
+  repositório. Até 400 palavras, em português."
 
-### 5. Aggregate
+**Prompt do subagente Spec**, com:
 
-Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings — the two axes are deliberately separate so the user can see them independently.
+- o comando do diff e a lista de commits;
+- o caminho da spec e o corpo da issue (Contexto, DOR, DOD);
+- a instrução: "Leia a spec e a issue. Depois leia o diff. Relate: (a) requisitos ou itens do DOD pedidos e ausentes ou
+  parciais; (b) comportamento do diff que não foi pedido (fora do escopo); (c) requisitos que parecem implementados mas
+  com implementação que parece errada. Cite a linha da spec ou da issue em cada achado. Até 400 palavras, em português."
 
-End with a one-line summary: total findings per axis, and the worst single issue (if any) flagged.
+Sem spec, pule o subagente Spec e diga isso no relatório.
 
-## Why two axes
+### 5. Juntar
 
-A change can pass one axis and fail the other:
+Mostre os dois relatórios sob `## Standards` e `## Spec`, na íntegra ou com limpeza leve. **Não** misture nem
+reordene os achados: os eixos são separados de propósito, para a pessoa ver cada um.
 
-- Code that follows every standard but implements the wrong thing → **Standards pass, Spec fail.**
-- Code that does exactly what the issue asked but breaks the project's conventions → **Spec pass, Standards fail.**
+Termine com uma linha: total de achados por eixo e o pior achado, se houver.
 
-Reporting them separately stops one axis from masking the other.
+Num projeto OSCEIA, leve os achados para a tabela "Achados" do `review.md` (etapa `/review:review`) com a decisão de
+cada um. Só marque a etapa depois de rodar esta revisão sobre o conteúdo registrado.
+
+## Por que dois eixos
+
+Uma mudança pode passar em um eixo e falhar no outro:
+
+- Código que segue todos os padrões, mas implementa a coisa errada: **Standards ok, Spec falha.**
+- Código que faz exatamente o que a issue pediu, mas quebra as convenções do projeto: **Spec ok, Standards falha.**
+
+Relatar separado impede que um eixo esconda o outro.

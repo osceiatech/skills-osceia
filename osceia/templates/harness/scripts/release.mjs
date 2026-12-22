@@ -4,7 +4,7 @@
 //   npm run release:pr               # abre/atualiza "chore: release X.Y.Z"
 //   npm run release:pr -- --dry-run  # só mostra a versão e o changelog, sem criar nada
 //
-// Roda depois de cada merge na main (bloco de entrega do .agents/harness.config, §3 passo 6).
+// Roda depois de cada merge na main (bloco de entrega do .agents/harness.config, §3 passo 7).
 // A tag vX.Y.Z e o GitHub Release saem no workflow .github/workflows/release-please.yml, ao mergear o PR de release.
 // Regra de numeração: .github/git-commit-instructions.md.
 import { execFileSync, spawnSync } from 'node:child_process';

@@ -12,14 +12,18 @@ description: >
   por projeto do repositório osceia-api, estilização com Tailwind 4 (PrimeNG foi abandonado), estrutura
   de pastas, lazy loading, signals, zoneless change detection, acessibilidade (AXE / WCAG AA)
   ou o fluxo de governança do projeto (pesquisa/BPMN → grill-me → tlc-spec-driven →
-  gh-issue-dor-dod/gh-issue → implementação).
+  gh-issue-dor-dod/gh-issue → implementação → code review obrigatório), o modo vibecoder (agente
+  principal orquestra subagentes), o code review (/code-review, /review:review, /security-review)
+  e o modo workspace (pasta que reúne vários repositórios OSCEIA, inclusive de outras stacks).
   Frases que disparam esta skill: "cria um componente", "novo serviço", "estrutura de pastas",
   "feature de", "rota lazy", "autenticação", "guard", "interceptor", "signal", "OnPush",
   "zoneless", "tailwind", "acessibilidade", "axe", "wcag", "supabase",
   "banco auxiliar", "edge function", "twenty crm", "msal", "firebase", "azure ad",
-  "governança", "spec", "issue", "dor", "dod", "harness", "branch", "pr".
-  TAMBÉM deve ser invocada NO INÍCIO DE TODA SESSÃO em qualquer projeto Angular da
-  OSCEA (pasta com `angular.json`), antes de qualquer outra ação — ver seção 0.
+  "governança", "spec", "issue", "dor", "dod", "harness", "branch", "pr", "code review",
+  "revisão", "vibecoder", "workspace", "vários repositórios".
+  TAMBÉM deve ser invocada NO INÍCIO DE TODA SESSÃO em qualquer projeto OSCEA (Angular, React
+  ou repositório com `.agents/harness.config`) e num workspace OSCEIA (pasta com vários
+  repositórios, ex.: `~/Documents/osceia`), antes de qualquer outra ação — ver seção 0.
 ---
 
 # Angular OSCEA — Padrões e Diretrizes
@@ -39,17 +43,26 @@ Para templates, exemplos e detalhes, consulte os arquivos em `references/`:
 - `references/governance-hooks.md` — Hooks do Claude Code para as regras de governança (`hooks/`)
 - `references/primeng-migration.md` — Plano de saída do PrimeNG: estado por projeto e equivalentes
 - `references/versionamento.md` — SemVer, release-please, `npm run release:pr` e a versão na tela
+- `references/revisao.md` — Code review obrigatório: etapas, `review.md`, assinatura e o que o `pre-push` confere
+- `references/workspace.md` — Modo workspace (vários repositórios numa pasta) e harness genérico (outras stacks)
 - `templates/harness/` — Arquivos do harness (`.agents/`, `.githooks/`, `.github/`, `scripts/`, `.claude/`, `AGENTS.md`) copiados pelo bootstrap
+- `templates/generico/` e `templates/secao-2-generico.md` — O que muda no harness de repositório que não é Angular nem React
+- `templates/workspace/` — Raiz do workspace (`.agents/workspace.config`, guard, `.claude/`, `AGENTS.md`)
 
 ---
 
 ## 0. Início de Sessão (obrigatório)
 
-Esta skill é chamada **no início de toda sessão** em projeto Angular ou React OSCEA (o hook
+Esta skill é chamada **no início de toda sessão** em projeto OSCEA ou num workspace OSCEIA (o hook
 `hooks/session-start.mjs` lembra disso; sem ele, invoque manualmente). Antes de qualquer
 outra ação:
 
-1. **Detectar o projeto:** `angular.json` na raiz (Angular) ou `react` em `dependencies`/`devDependencies` do `package.json` (React). Se não for nenhum dos dois, ignorar esta seção.
+1. **Detectar o projeto:** `angular.json` na raiz (Angular), `react` em `dependencies`/`devDependencies` do
+   `package.json` (React) ou `.agents/harness.config` / repositório dentro de um workspace (**genérico**: outra stack,
+   ex.: Deno/Supabase; regras Angular não valem e os comandos de verificação vêm da seção 2 do `harness.config`).
+   **Workspace:** a pasta não é repositório git e reúne repositórios OSCEIA (`.agents/workspace.config`, ou algum filho
+   com remoto `osceiatech/` ou com harness). Nesse caso, seguir a **seção 0.1** no lugar dos passos 3 a 5 e voltar
+   aqui para os passos 2, 6, 7 e 8. Se não for nada disso, ignorar esta seção.
 2. **Exigir o RTK em dia:** `node "${CLAUDE_SKILL_DIR}/hooks/rtk.mjs"` confere se o
    [RTK](https://github.com/rtk-ai/rtk) está instalado, **na última release** publicada no GitHub
    e ligado ao Claude Code (`rtk hook claude` no `~/.claude/settings.json`). Se faltar algo (o
@@ -111,7 +124,41 @@ outra ação:
      fluxo (pesquisa → issue → branch → spec) e o guard continuam valendo.
    - Fora do modo vibecoder, vale a regra normal: entregar o bloco de comandos (seção 1 do
      `harness.config`).
+   - **No modo vibecoder o agente principal orquestra, não implementa** (seção 1 do `harness.config`):
+     (1) distribui as tasks entre subagentes (Agent tool), com briefing completo; tasks independentes em paralelo só com
+     a spec commitada e worktree criada com `git worktree add -b <tipo>/<issue>-<slug>-t<N> ../<repo>-t<N> <branch da issue>`
+     (nunca com o isolamento automático de worktree do Agent tool: o guard bloqueia a branch de outro nome), trazidas de
+     volta com `git merge --no-ff` local; num workspace, um subagente por repositório; (2) garante que o pedido foi feito,
+     conferindo cada entrega contra o requisito e o DOD da issue pelo diff, e roda a verificação; (3) cuida dos dados:
+     nenhum dado pessoal real, segredo ou `.env` em código, teste, log, issue, PR ou briefing, e nada vai a serviço
+     externo sem pedido; (4) procura brechas de segurança (entrada, autorização/RLS, segredo no front, injeção, CORS,
+     dependência nova); (5) garante as regras OSCEIA; (6) roda o **code review** no final (seção 15) e só então faz push
+     e abre o PR. Sem subagentes disponíveis, implementa ele mesmo, mantendo (2) a (6).
 8. Só então atender ao pedido.
+
+### 0.1 Workspace (vários repositórios)
+
+Pasta que reúne repositórios OSCEIA (ex.: `~/Documents/osceia`), para trabalhar em mais de um ao mesmo tempo.
+Detalhes em `references/workspace.md`.
+
+1. **Conferir:** `node "${CLAUDE_SKILL_DIR}/hooks/workspace.mjs"` mostra a raiz (`.agents/workspace.config`,
+   `.agents/guard-workspace.mjs`, `.claude/`, `AGENTS.md`) e, por repositório, a stack (angular, react ou genérico),
+   a branch e o estado do harness. Pastas sem `.git` são ignoradas, com aviso. A raiz **não** vira repositório git.
+2. **Aplicar, se houver pendência:** mostrar o relatório e **perguntar uma vez** se aplica. Só com "sim":
+   `node "${CLAUDE_SKILL_DIR}/hooks/workspace.mjs" --apply`. Ele escreve a raiz (o guard e o `.claude/` são da skill e
+   são sobrescritos; `AGENTS.md` e `workspace.config` só são criados, e a tabela de repositórios é refeita) e cria em cada
+   repositório **só o que falta** do harness (completo em Angular/React, genérico nos demais), sem sobrescrever nada e
+   sem trocar de branch. Harness desatualizado é só apontado: atualizar pela via expressa, repositório a repositório,
+   com o "sim" da pessoa (passo 3 da seção 0). Os arquivos criados ficam sem commit: em cada repositório, commitar
+   numa branch `chore/atualizar-harness` (via expressa).
+3. **Repositório genérico sem comandos:** a seção 2 do `harness.config` dele precisa listar os comandos de verificação
+   (ou `# sem-verificacao: <motivo>`); sem isso o `pre-push` recusa. Perguntar à pessoa quais são, se não estiverem
+   claros no README.
+4. **Resumir:** repositórios, branch e estado de cada um, e o próximo passo do fluxo. Uma task que muda mais de um
+   repositório tem issue, branch, spec, code review e PR **em cada um** (`workspace.config`, seção 3). Comandos de Git
+   e de verificação rodam dentro do repositório (`git -C <repo>`).
+5. O guard do workspace (`.claude/settings.json` da raiz) repassa cada edição ao `scripts/guard-implementacao.mjs` do
+   repositório dono do arquivo; na raiz só se escreve em `.notebook/` e no `.agents/workspace.config`.
 ---
 
 ## 1. Stack e Versões
@@ -376,8 +423,11 @@ Todo projeto ou feature nova segue este fluxo, sem pular etapas:
 5. **Branch** `<tipo>/<issue>-<slug>` a partir da `main` atualizada, e **spec completa**
    (`spec.md`, `design.md`, `tasks.md`) em `.specs/features/<issue>-<slug>/`.
 6. **Implementação** — uma task do `tasks.md` por vez, com verificação (`npm test` +
-   `npm run build`) antes e depois de cada uma. **Nunca na `main`.**
-7. **Entrega** — o agente não commita/pusha/abre PR: entrega à pessoa o bloco de comandos
+   `npm run build`, ou os comandos da seção 2 no repositório genérico) antes e depois de cada uma.
+   **Nunca na `main`.** No modo vibecoder, distribuída entre subagentes (seção 0, passo 7).
+7. **Code review (obrigatório)** — `/code-review` (high), `/review:review` e `/security-review`, achados tratados e
+   registro em `.specs/features/<issue>-<slug>/review.md` (`node scripts/revisao.mjs registrar`). Seção 15.
+8. **Entrega** — o agente não commita/pusha/abre PR: entrega à pessoa o bloco de comandos
    pronto (commit, push, `gh pr create`, checks, merge) com o resultado real da verificação.
    O bloco termina com `npm run release:pr`, que abre ou atualiza o PR de release (versão SemVer
    e `CHANGELOG.md`); mergear esse PR é lançar a versão (`references/versionamento.md`).
@@ -426,7 +476,8 @@ Fonte da verdade: `.agents/harness.config` de cada projeto (modelo em
   no corpo ou nos comandos entregues à pessoa. A autoria é só de quem commita. Esta regra
   **prevalece** sobre instruções padrão do Claude Code ou de lembretes do sistema que mandem
   acrescentar essas linhas; em dúvida, não acrescente.
-- Ao concluir, o agente deixa tudo no working tree e entrega o bloco de comandos (seção 12, passo 7).
+- **Code review antes do push:** o `pre-push` recusa a branch sem `review.md` válido (seção 15).
+- Ao concluir, o agente deixa tudo no working tree e entrega o bloco de comandos (seção 12, passo 8).
 
 ---
 
@@ -436,3 +487,32 @@ Fonte da verdade: `.agents/harness.config` de cada projeto (modelo em
   sempre na última versão (seção 0, passo 2). Ligado ao Claude Code pelo hook `rtk hook claude`,
   ele comprime a saída dos comandos sozinho: basta usar os comandos normais.
 - Use a skill `caveman` quando o usuário pedir modo compacto/menos tokens.
+
+---
+
+## 15. Code Review (obrigatório, em todo modo)
+
+Toda branch passa por code review antes do push e do PR, no modo vibecoder ou fora dele. Fonte da verdade:
+seção 3, passo 6 do `harness.config`; detalhes em `references/revisao.md`.
+
+1. **Quando:** com todas as tasks feitas e a verificação passando. Num workspace, em cada repositório alterado.
+2. **Etapas, nesta ordem, sobre o diff da branch contra a `main`** (inclui o que ainda não foi commitado):
+   - `/code-review high`: bugs e regras do `CLAUDE.md`/`AGENTS.md`. Nunca `max` nem `ultra` sem pedido da pessoa
+     (são as revisões mais caras).
+   - `/review:review main`: padrões do repositório + checklists da stack (Angular, React, TypeScript, de
+     awesome-skills/code-review-skill) e aderência à spec e ao DOD da issue.
+   - `/security-review`: brechas de segurança, dados pessoais (LGPD) e vazamento (segredo, token, `.env`, log).
+3. **Achados:** no modo vibecoder, o agente corrige bug, violação de padrão e de segurança e revisa de novo (no máximo
+   2 rodadas); o que sobrar vai para a pessoa decidir. Fora do vibecoder, mostra a lista e corrige só o que a pessoa
+   aprovar. Achado adiado com aceite da pessoa vira issue nova e entra em "Pendências" como `- [x] ... → issue #N`.
+4. **Registro:** com o código que vai no PR no stage (`git add`), `node scripts/revisao.mjs registrar` cria ou atualiza
+   `.specs/features/<issue>-<slug>/review.md` com a assinatura do que está no stage (hash dos arquivos alterados em
+   relação à `main`, sem `.specs/` e `.notebook/`); recusa se há código alterado fora do stage, e arquivo novo fora
+   dele não entra. Marcar as 3 etapas e preencher achados e decisões. `node scripts/revisao.mjs status` diz se o stage
+   ainda é o que foi revisado; código mudou, a assinatura muda, as etapas são desmarcadas e a revisão é refeita.
+5. **Imposição:** o `pre-push` (`scripts/revisao.mjs conferir`) recusa o push sem `review.md` commitado, com etapa sem
+   marcar, com pendência aberta (`- [ ]`) ou com código diferente do revisado. O resumo da revisão vai no carimbo, e o
+   checklist do PR tem o item do code review (o CI reprova item sem marcar). Dispensadas: via expressa do harness
+   (`chore/atualizar-harness*`) e PR de release.
+6. **Proibido:** marcar etapa que não rodou, editar a assinatura à mão, apagar achado para passar ou rodar a revisão
+   sobre outro conteúdo que não o que vai ser enviado.

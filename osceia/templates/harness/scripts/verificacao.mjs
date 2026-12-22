@@ -1,6 +1,8 @@
 // Verificação completa antes do push (.agents/harness.config, seção 2), com resumo para o carimbo.
 // Roda, nesta ordem e parando no primeiro erro: typecheck (quando existe no package.json), lint (só quando a seção 2 do
 // harness.config o lista: opt-in, para um lint quebrado ou não configurado não bloquear todo push), testes e build.
+// Repositório de stack genérica (nem angular.json nem react no package.json; ex.: Deno/Supabase, API Node): roda as linhas
+// do bloco de comandos da seção 2, na ordem, tenha ou não package.json; o bloco vazio só passa com "# sem-verificacao: <motivo>".
 // A saída de cada comando aparece na tela como sempre; o resumo (comandos, resultado, total de testes e contagem
 // por arquivo) vai para o arquivo dado, que o scripts/carimbo.mjs grava na tag do carimbo.
 //   node scripts/verificacao.mjs <arquivo-do-resumo>
@@ -17,6 +19,20 @@ export function lintListado(harnessConfig) {
   const secao2 = /^## 2\.[\s\S]*?(?=^## \d+\.)/m.exec(harnessConfig)?.[0] ?? '';
   const blocos = [...secao2.matchAll(/^```(?:bash|sh)?\s*\n([\s\S]*?)^```/gm)].map((m) => m[1]);
   return blocos.some((bloco) => /^\s*npm run lint\b/m.test(bloco));
+}
+
+/**
+ * Comandos da seção 2 para repositório sem package.json: cada linha não comentada do primeiro bloco de código,
+ * e o motivo de "# sem-verificacao: <motivo>", quando o repositório não tem o que verificar (ex.: só HTML).
+ */
+export function comandosDoConfig(harnessConfig) {
+  const secao2 = /^## 2\.[\s\S]*?(?=^## \d+\.)/m.exec(harnessConfig)?.[0] ?? '';
+  const bloco = /^```(?:bash|sh)?\s*\n([\s\S]*?)^```/m.exec(secao2)?.[1] ?? '';
+  const dispensa = /^\s*#\s*sem-verificacao:\s*(\S.*)$/m.exec(bloco)?.[1]?.trim() ?? null;
+  // Comentário no fim da linha sai: o cmd do Windows não entende # como comentário.
+  const lista = bloco.split('\n').map((l) => l.replace(/\s+#.*$/, '').trim()).filter((l) => l && !l.startsWith('#'))
+    .map((linha) => ({ nome: linha, linha }));
+  return { lista, dispensa };
 }
 
 /**
@@ -93,7 +109,7 @@ export function lerRelatorioJson(conteudo, raiz = process.cwd()) {
 /** Texto do resumo gravado na tag do carimbo (Markdown, para o Summary do CI). */
 export function montarResumo(resultados, testes) {
   const linhas = ['## Verificação do pre-push', ''];
-  for (const r of resultados) linhas.push(`- ${r.ok ? '✅' : '❌'} \`npm ${r.args.join(' ')}\` (${r.segundos}s)`);
+  for (const r of resultados) linhas.push(`- ${r.ok ? '✅' : '❌'} \`${r.linha ?? `npm ${r.args.join(' ')}`}\` (${r.segundos}s)`);
   linhas.push('');
   if (testes?.total != null) {
     const pulados = testes.pulados ? `, ${testes.pulados} pulados` : '';
@@ -112,15 +128,21 @@ export function montarResumo(resultados, testes) {
 /** Linha de comando para o shell do Windows (npm é npm.cmd): argumento com espaço vai entre aspas. */
 const linhaDeComando = (args) => ['npm', ...args].map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(' ');
 
-/** Roda `npm <args>` mostrando a saída ao vivo (no stderr, como todo hook) e guardando-a para ler a contagem dos testes. */
-function rodar({ nome, args, extras = [] }) {
-  const inicio = Date.now();
+/** Processo do comando: `npm <args>` ou, na stack genérica, a linha da seção 2 inteira no shell. */
+function iniciar({ args = [], extras = [], linha }) {
+  const opcoes = { stdio: ['ignore', 'pipe', 'pipe'] };
+  if (linha) return spawn(linha, { ...opcoes, shell: true });
   const todos = [...args, ...extras];
+  // No Windows, a linha inteira vai ao shell (sem array de argumentos, que o Node marca como DEP0190).
+  return process.platform === 'win32' ? spawn(linhaDeComando(todos), { ...opcoes, shell: true }) : spawn('npm', todos, opcoes);
+}
+
+/** Roda o comando mostrando a saída ao vivo (no stderr, como todo hook) e guardando-a para ler a contagem dos testes. */
+function rodar(comando) {
+  const { nome, args, linha } = comando;
+  const inicio = Date.now();
   return new Promise((pronto) => {
-    // No Windows, a linha inteira vai ao shell (sem array de argumentos, que o Node marca como DEP0190).
-    const filho = process.platform === 'win32'
-      ? spawn(linhaDeComando(todos), { shell: true, stdio: ['ignore', 'pipe', 'pipe'] })
-      : spawn('npm', todos, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const filho = iniciar(comando);
     filho.stdout.setEncoding('utf8');
     filho.stderr.setEncoding('utf8');
     let saida = '';
@@ -128,14 +150,35 @@ function rodar({ nome, args, extras = [] }) {
     filho.stdout.on('data', guardar);
     filho.stderr.on('data', guardar);
     filho.on('error', (erro) => { saida += String(erro); });
-    filho.on('close', (codigo) => pronto({ nome, args, ok: codigo === 0, segundos: Math.round((Date.now() - inicio) / 1000), saida }));
+    filho.on('close', (codigo) => pronto({ nome, args, linha, ok: codigo === 0, segundos: Math.round((Date.now() - inicio) / 1000), saida }));
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const destino = process.argv[2];
+/** Verificação de repositório de stack genérica: comandos da seção 2. Devolve o resumo, ou null se falhou. */
+async function verificarGenerico(config) {
+  const { lista, dispensa } = comandosDoConfig(config);
+  if (!lista.length) {
+    if (dispensa) return `## Verificação do pre-push\n\nSem comandos de verificação: ${dispensa}\n`;
+    console.error('verificação: a seção 2 do .agents/harness.config não lista comandos. Liste os comandos de teste/lint/build'
+      + ' do repositório no bloco de código, ou escreva "# sem-verificacao: <motivo>" nele. Push cancelado.');
+    return null;
+  }
+  const resultados = [];
+  for (const comando of lista) {
+    process.stderr.write(`\nverificação: ${comando.linha}\n`);
+    const r = await rodar(comando);
+    resultados.push(r);
+    if (!r.ok) {
+      console.error(`verificação: falhou: ${comando.linha}. Push cancelado.`);
+      return null;
+    }
+  }
+  return `## Verificação do pre-push\n\n${resultados.map((r) => `- ✅ \`${r.linha}\` (${r.segundos}s)`).join('\n')}\n`;
+}
+
+/** Verificação de projeto com package.json (typecheck, lint, testes, build). Devolve o resumo, ou null se falhou. */
+async function verificarNode(config) {
   const scripts = JSON.parse(readFileSync('package.json', 'utf8')).scripts ?? {};
-  const config = existsSync('.agents/harness.config') ? readFileSync('.agents/harness.config', 'utf8').replace(/\r\n/g, '\n') : '';
   const relatorio = join(tmpdir(), `verificacao-${process.pid}.json`);
   const resultados = [];
   let testes = null;
@@ -146,8 +189,29 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (comando.nome === 'testes') testes = contarTestes(r.saida, relatorio);
     if (!r.ok) {
       console.error(`verificação: falhou: npm ${comando.args.join(' ')}. Push cancelado.`);
-      process.exit(1);
+      return null;
     }
   }
-  if (destino) writeFileSync(destino, montarResumo(resultados, testes));
+  return montarResumo(resultados, testes);
+}
+
+/** Angular (angular.json) ou React (react no package.json) usam os scripts npm; qualquer outra stack, a seção 2. */
+export function ehGenerico(raiz = '.') {
+  if (existsSync(join(raiz, 'angular.json'))) return false;
+  const arquivo = join(raiz, 'package.json');
+  if (!existsSync(arquivo)) return true;
+  try {
+    const pkg = JSON.parse(readFileSync(arquivo, 'utf8').replace(/^\uFEFF/, ''));
+    return !('react' in { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) });
+  } catch {
+    return true;
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const destino = process.argv[2];
+  const config = existsSync('.agents/harness.config') ? readFileSync('.agents/harness.config', 'utf8').replace(/\r\n/g, '\n') : '';
+  const resumo = ehGenerico() ? await verificarGenerico(config) : await verificarNode(config);
+  if (resumo === null) process.exit(1);
+  if (destino) writeFileSync(destino, resumo);
 }

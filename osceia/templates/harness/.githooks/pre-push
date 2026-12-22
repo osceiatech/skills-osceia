@@ -1,10 +1,13 @@
 #!/bin/sh
 # 1) Ninguém faz push na main: toda mudança entra por pull request (.agents/harness.config, seção 1).
-# 2) Todo push de branch só sai com typecheck (se existir), lint (se listado na seção 2), testes, build e padrões OSCEIA passando
-#    (.agents/harness.config, seção 2). O resumo da verificação vai no carimbo (scripts/carimbo.mjs).
-# Ativado pelo `npm install` (scripts/instalar-hooks.mjs). Não use --no-verify para contornar.
+# 2) Toda branch só sai com o code review registrado em .specs/features/<issue>-<slug>/review.md para o conteúdo enviado
+#    (scripts/revisao.mjs; .agents/harness.config, seção 3, passo 6).
+# 3) Todo push de branch só sai com a verificação (seção 2) e os padrões OSCEIA passando.
+#    O resumo da revisão e da verificação vai no carimbo (scripts/carimbo.mjs).
+# Ativado pelo `npm install` ou por `node scripts/instalar-hooks.mjs`. Não use --no-verify para contornar.
 verificar=0
 shas=""
+pares=""
 while read -r _local_ref local_sha remote_ref _remote_sha; do
   if [ "$remote_ref" = "refs/heads/main" ]; then
     echo "Push na main bloqueado. Crie uma branch, faça push dela e abra um pull request." >&2
@@ -13,15 +16,21 @@ while read -r _local_ref local_sha remote_ref _remote_sha; do
   # Apagar branch remota (sha local zerado) não tem o que verificar.
   case "$local_sha" in
     0000000000000000000000000000000000000000) ;;
-    *) verificar=1; shas="$shas $local_sha" ;;
+    *) verificar=1; shas="$shas $local_sha"; pares="$pares $local_sha=$remote_ref" ;;
   esac
 done
 
 if [ "$verificar" = "1" ]; then
-  echo "pre-push: rodando a verificação antes de enviar..." >&2
   resumo=$(mktemp 2>/dev/null || echo ".git/verificacao-resumo.md")
-  trap 'rm -f "$resumo"' EXIT
+  revisao=$(mktemp 2>/dev/null || echo ".git/revisao-resumo.md")
+  trap 'rm -f "$resumo" "$revisao"' EXIT
+  # A revisão vem antes: é barata e evita rodar testes e build à toa.
+  for par in $pares; do
+    node scripts/revisao.mjs conferir "${par%%=*}" "${par#*=}" "$revisao" || exit 1
+  done
+  echo "pre-push: rodando a verificação antes de enviar..." >&2
   node scripts/verificacao.mjs "$resumo" || { echo "pre-push: a verificação falhou. Push cancelado." >&2; exit 1; }
+  cat "$revisao" >> "$resumo"
   for sha in $shas; do
     node scripts/verificar-padroes.mjs "$sha" || { echo "pre-push: falhou: node scripts/verificar-padroes.mjs. Push cancelado." >&2; exit 1; }
   done
