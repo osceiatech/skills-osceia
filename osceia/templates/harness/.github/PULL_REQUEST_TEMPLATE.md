@@ -26,6 +26,7 @@ O carimbo é criado pelo hook no `git push` e conferido pelo CI; commit novo exi
 - [ ] Depende de mudança em Edge Function, migration ou RLS: publicada antes pela pessoa responsável (ou N/A)
 - [ ] Acessibilidade: AXE e WCAG AA (foco, contraste, ARIA)
 - [ ] Nenhum dado pessoal real (candidato, pessoa, telefone, CPF), token ou chave em código, teste, seed, log ou captura de tela
+- [ ] Code review: `/code-review`, `/review:review` e `/security-review` registrados em `.specs/features/<issue>-<slug>/review.md`, sem pendência aberta (o `pre-push` confere)
 - [ ] Spec em `.specs/features/<issue>-<slug>/` e pesquisa em `.notebook/` (com linha no `INDEX.md`)
 - [ ] Branch segue o padrão `<tipo>/<numero-da-issue>-<slug>`
 

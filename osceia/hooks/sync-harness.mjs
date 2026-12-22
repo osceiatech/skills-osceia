@@ -11,7 +11,7 @@ import { TEMPLATES_DIR, ehPrincipal, paraLF } from './lib.mjs';
 
 export const ARQUIVOS_DE_ENFORCEMENT = [
   '.githooks/pre-commit', '.githooks/commit-msg', '.githooks/pre-push',
-  'scripts/carimbo.mjs', 'scripts/verificacao.mjs', 'scripts/guard-implementacao.mjs', 'scripts/instalar-hooks.mjs', 'scripts/verificar-padroes.mjs', 'scripts/release.mjs',
+  'scripts/carimbo.mjs', 'scripts/revisao.mjs', 'scripts/verificacao.mjs', 'scripts/guard-implementacao.mjs', 'scripts/instalar-hooks.mjs', 'scripts/verificar-padroes.mjs', 'scripts/release.mjs',
   '.claude/settings.json', '.github/workflows/ci.yml', '.github/workflows/release-please.yml', '.github/git-commit-instructions.md',
   '.github/ISSUE_TEMPLATE/bug_report.md', '.github/ISSUE_TEMPLATE/feature_request.md', '.github/ISSUE_TEMPLATE/config.yml',
 ];
