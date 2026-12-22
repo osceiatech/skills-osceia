@@ -12,8 +12,8 @@
     {
       "name": "osceia",
       "source": "./osceia",
-      "description": "Padrões Angular/React da OSCEA, harness de governança (hooks, guard, CI), ciclo de verificação e fluxo do levantamento ao deploy. Já traz o hook de início de sessão.",
-      "version": "1.8.2",
+      "description": "Padrões Angular/React da OSCEA, harness de governança (hooks, guard, CI), code review obrigatório, modo vibecoder orquestrador, modo workspace (vários repositórios, qualquer stack) e fluxo do levantamento ao deploy. Já traz o hook de início de sessão.",
+      "version": "1.9.0",
       "category": "osceia-dev"
     },
     {
@@ -294,8 +294,8 @@
     {
       "name": "review",
       "source": "./review",
-      "description": "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes — Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/PRD asked...",
-      "version": "1.0.0",
+      "description": "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes — Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/PRD asked?). Checklists de Angular, React e TypeScript (awesome-skills/code-review-skill, MIT) e fluxo OSCEIA (issue via gh, spec em .specs/).",
+      "version": "1.1.0",
       "category": "engineering-workflow",
       "strict": false,
       "skills": [
