@@ -1,4 +1,4 @@
-// Atualiza o harness OSCEA de um projeto para a versão desta skill.
+// Atualiza o harness OSCEIA de um projeto para a versão desta skill.
 // Uso: node atualizar-harness.mjs [--apply] [--aqui] [raiz-do-projeto]
 //   (sem --apply)  só mostra o que mudaria; exit 1 se o harness estiver desatualizado, 0 se em dia.
 //   --apply        aplica numa branch própria, chore/atualizar-harness-<versão> (criada a partir da main),
@@ -115,9 +115,9 @@ export function resumir(plano) {
 
 function mostrar(plano) {
   if (!plano.desatualizado) {
-    console.log(`harness OSCEA em dia com a skill ${plano.versao}.`);
+    console.log(`harness OSCEIA em dia com a skill ${plano.versao}.`);
   } else {
-    console.log(`harness OSCEA desatualizado em relação à skill ${plano.versao}:`);
+    console.log(`harness OSCEIA desatualizado em relação à skill ${plano.versao}:`);
     for (const rel of plano.criar) console.log(`  + criar      ${rel}`);
     for (const rel of plano.enforcement) console.log(`  ~ atualizar  ${rel}`);
     if (plano.config?.mudou) console.log(`  ~ ${CONFIG}: ${plano.config.substituidas.join('; ')}`);
@@ -177,9 +177,9 @@ export function atualizar(raiz, { apply = false, aqui = false } = {}) {
   console.log(`
 Pronto. Revisar com git diff. Commit, push e PR seguem o harness.config, seção 1 (autorização ou modo vibecoder):
   git add -A
-  git commit -m "chore(harness): atualiza harness OSCEA para a versão ${plano.versao}"
+  git commit -m "chore(harness): atualiza harness OSCEIA para a versão ${plano.versao}"
   git push -u origin <branch>
-  gh pr create --base main --title "chore(harness): atualiza harness OSCEA para a versão ${plano.versao}"`);
+  gh pr create --base main --title "chore(harness): atualiza harness OSCEIA para a versão ${plano.versao}"`);
   return 0;
 }
 

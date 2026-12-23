@@ -1,6 +1,6 @@
 # Saída do PrimeNG — Plano de Migração
 
-PrimeNG deixou de ser gratuito e foi **abandonado** na OSCEA. Projetos sem ele (contratos,
+PrimeNG deixou de ser gratuito e foi **abandonado** na OSCEIA. Projetos sem ele (contratos,
 faturamento, ja-pedagogico) são a referência de como fica o resultado.
 
 ## Estado por projeto (levantado em out/2026 — reconferir com `grep -r "from 'primeng" src`)

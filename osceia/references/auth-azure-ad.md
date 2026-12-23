@@ -1,6 +1,6 @@
-# Autenticação Azure AD / MSAL — Angular OSCEA
+# Autenticação Azure AD / MSAL — Angular OSCEIA
 
-**Usar apenas em projetos de uso interno** (colaboradores OSCEA — ex.: osceia-marketing,
+**Usar apenas em projetos de uso interno** (colaboradores OSCEIA — ex.: osceia-marketing,
 osceia-admin, osceia-contratos). Para projetos públicos, ver `references/auth-firebase.md`.
 Um mesmo app Angular usa **um único provider**, nunca os dois.
 
@@ -57,7 +57,7 @@ export const appConfig: ApplicationConfig = {
       provide: MSAL_INTERCEPTOR_CONFIG,
       useValue: {
         interactionType: InteractionType.Redirect,
-        protectedResourceMap: new Map([[environment.apiUrl, ['api://oscea/access_as_user']]]),
+        protectedResourceMap: new Map([[environment.apiUrl, ['api://SEU_CLIENT_ID/access_as_user']]]),
       },
     },
     MsalService,
@@ -83,7 +83,7 @@ export const environment = {
     tenantId: 'SEU_TENANT_ID',
     redirectUri: 'http://localhost:4200',
   },
-  apiUrl: 'https://api.oscea.gov.br',
+  apiUrl: 'https://api.osceia.org.br',
 };
 ```
 

@@ -1,4 +1,4 @@
-# Estrutura e Convenções de Nomenclatura — Angular OSCEA
+# Estrutura e Convenções de Nomenclatura — Angular OSCEIA
 
 ---
 

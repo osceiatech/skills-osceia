@@ -1,6 +1,6 @@
-# Twenty CRM — Integração Angular OSCEA
+# Twenty CRM — Integração Angular OSCEIA
 
-O Twenty CRM é o CRM principal da OSCEA (contatos, negócios, pipeline). **Nunca é
+O Twenty CRM é o CRM principal da OSCEIA (contatos, negócios, pipeline). **Nunca é
 acessado diretamente do browser** — sempre por trás de uma Edge Function proxy que
 repassa a query/mutation GraphQL, injeta a API key do Twenty no servidor e valida o
 token de auth do usuário (Firebase ou Azure AD, conforme o projeto).

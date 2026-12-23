@@ -1,4 +1,4 @@
-// SessionStart: em projeto OSCEA (Angular, React ou repositório genérico com harness) ou num workspace OSCEIA (pasta que
+// SessionStart: em projeto OSCEIA (Angular, React ou repositório genérico com harness) ou num workspace OSCEIA (pasta que
 // reúne vários repositórios), manda o Claude invocar a skill osceia e informa o estado do harness.
 // Só Node: roda igual em Windows, Linux e macOS (sem bash, jq nem sed). Nunca falha a sessão: em erro, sai 0 sem saída.
 import { existsSync } from 'node:fs';
@@ -56,7 +56,7 @@ try {
     const branch = git(raiz, 'symbolic-ref', '--short', 'HEAD') || '?';
     const falta = faltando(raiz);
 
-    let msg = `PROJETO OSCEA (${stack}) detectado (branch: ${branch}). ANTES de qualquer outra ação, invoque a skill osceia (Skill tool), rode o ciclo de verificação (${cmd('verificar-ciclo.mjs')}) e repasse ao usuário um resumo do contexto: projeto, branch atual, regras do .agents/harness.config e próximo passo do fluxo (pesquisa → grill-me → issue → branch → spec → implementação). Pergunte também se a pessoa quer ativar o MODO VIBECODER nesta sessão (o agente faz commits atômicos, push da branch e abre o PR sozinho, sem nunca se colocar como coautor; regras na seção 0 da skill osceia). ${PAPEL_VIBECODER}`;
+    let msg = `PROJETO OSCEIA (${stack}) detectado (branch: ${branch}). ANTES de qualquer outra ação, invoque a skill osceia (Skill tool), rode o ciclo de verificação (${cmd('verificar-ciclo.mjs')}) e repasse ao usuário um resumo do contexto: projeto, branch atual, regras do .agents/harness.config e próximo passo do fluxo (pesquisa → grill-me → issue → branch → spec → implementação). Pergunte também se a pessoa quer ativar o MODO VIBECODER nesta sessão (o agente faz commits atômicos, push da branch e abre o PR sozinho, sem nunca se colocar como coautor; regras na seção 0 da skill osceia). ${PAPEL_VIBECODER}`;
     if (branch === 'main' || branch === 'master') msg += ` ATENÇÃO: está na ${branch} — nada é implementado aqui; só pesquisa em .notebook/.`;
     if (!existsSync(join(raiz, '.agents', 'harness.config'))) {
       // Projeto sem harness: bootstrap.

@@ -1,6 +1,6 @@
-# Supabase — Integração Angular OSCEA
+# Supabase — Integração Angular OSCEIA
 
-Supabase self-hosted é o **banco auxiliar** da OSCEA.
+Supabase self-hosted é o **banco auxiliar** da OSCEIA.
 Armazena dados que **não vão para o Twenty CRM** (documentos, registros operacionais, uploads, etc.).
 
 ---
@@ -25,9 +25,9 @@ export const environment = {
   production: false,
   firebase: { /* ... */ },
   supabase: {
-    url: 'https://seu-supabase.oscea.gov.br',
+    url: 'https://seu-supabase.osceia.org.br',
     anonKey: 'eyJ...',
-    schema: 'oscea',   // schema customizado do projeto
+    schema: 'osceia',   // schema customizado do projeto
   },
 };
 ```
@@ -38,9 +38,9 @@ export const environment = {
   production: true,
   firebase: { /* ... */ },
   supabase: {
-    url: 'https://supabase.oscea.gov.br',
+    url: 'https://supabase.osceia.org.br',
     anonKey: 'eyJ...',
-    schema: 'oscea',
+    schema: 'osceia',
   },
 };
 ```
@@ -61,7 +61,7 @@ export const environment = {
       supabase: {
         url: '${{ secrets.SUPABASE_URL }}',
         anonKey: '${{ secrets.SUPABASE_ANON_KEY }}',
-        schema: 'oscea',
+        schema: 'osceia',
       },
     };
     EOF
@@ -105,7 +105,7 @@ const { data } = await this.supabase.schema('outro_schema').from('tabela').selec
 Não há um ORM/gerador de tipos obrigatório. Defina as interfaces manualmente em
 `core/types/` (ou `models/` da feature) — nunca usar `any` nos retornos do Supabase.
 Se o schema for grande e mudar com frequência, considere gerar os tipos com a CLI do
-Supabase (`supabase gen types typescript --schema oscea`), mas isso é opcional por projeto.
+Supabase (`supabase gen types typescript --schema osceia`), mas isso é opcional por projeto.
 
 ```typescript
 // src/app/core/types/database.types.ts
@@ -411,8 +411,8 @@ export class EdgeFunctionsService {
 ```yaml
 rest:
   environment:
-    PGRST_DB_SCHEMAS: "public,oscea"
-    PGRST_DB_EXTRA_SEARCH_PATH: "oscea,public,extensions"
+    PGRST_DB_SCHEMAS: "public,osceia"
+    PGRST_DB_EXTRA_SEARCH_PATH: "osceia,public,extensions"
 ```
 
 Após alterar: `docker compose restart rest`
@@ -422,22 +422,22 @@ Após alterar: `docker compose restart rest`
 ```sql
 -- Rodar como supabase_admin no SQL Editor do Supabase
 
-GRANT USAGE ON SCHEMA oscea TO anon, authenticated, service_role;
-GRANT ALL ON ALL TABLES IN SCHEMA oscea TO anon, authenticated, service_role;
-GRANT ALL ON ALL SEQUENCES IN SCHEMA oscea TO anon, authenticated, service_role;
+GRANT USAGE ON SCHEMA osceia TO anon, authenticated, service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA osceia TO anon, authenticated, service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA osceia TO anon, authenticated, service_role;
 
-ALTER DEFAULT PRIVILEGES IN SCHEMA oscea
+ALTER DEFAULT PRIVILEGES IN SCHEMA osceia
   GRANT ALL ON TABLES TO anon, authenticated, service_role;
-ALTER DEFAULT PRIVILEGES IN SCHEMA oscea
+ALTER DEFAULT PRIVILEGES IN SCHEMA osceia
   GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
 
 -- Desabilitar RLS (auth é feita pelo Firebase ou Azure AD, não pelo Supabase Auth)
 DO $$
 DECLARE r RECORD;
 BEGIN
-  FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'oscea'
+  FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'osceia'
   LOOP
-    EXECUTE format('ALTER TABLE oscea.%I DISABLE ROW LEVEL SECURITY', r.tablename);
+    EXECUTE format('ALTER TABLE osceia.%I DISABLE ROW LEVEL SECURITY', r.tablename);
   END LOOP;
 END $$;
 ```
@@ -453,7 +453,7 @@ END $$;
 
 - [ ] `environment.ts` com `supabase.url`, `supabase.anonKey`, `supabase.schema`
 - [ ] `SupabaseService` como singleton em `core/supabase.service.ts`
-- [ ] Schema `oscea` adicionado ao `PGRST_DB_SCHEMAS` no servidor
+- [ ] Schema `osceia` adicionado ao `PGRST_DB_SCHEMAS` no servidor
 - [ ] Container PostgREST reiniciado após configuração
 - [ ] SQL de permissões + disable RLS rodado no SQL Editor
 - [ ] Tipos das entidades definidos em `core/types/` (manual ou gerado via `supabase gen types`)

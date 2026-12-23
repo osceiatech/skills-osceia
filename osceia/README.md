@@ -1,6 +1,6 @@
 # osceia
 
-Padrões Angular/React da OSCEA, harness de governança (hooks git, guard, CI), ciclo de verificação e fluxo do levantamento ao deploy. Chamada com `/osceia`.
+Padrões Angular/React da OSCEIA, harness de governança (hooks git, guard, CI), ciclo de verificação e fluxo do levantamento ao deploy. Chamada com `/osceia`.
 
 ## Instalar
 

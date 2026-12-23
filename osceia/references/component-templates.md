@@ -1,4 +1,4 @@
-# Templates de Código — Angular OSCEA
+# Templates de Código — Angular OSCEIA
 
 Copie e adapte os templates abaixo. Todos seguem as regras da skill.
 

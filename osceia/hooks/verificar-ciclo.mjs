@@ -1,4 +1,4 @@
-// Ciclo de verificação OSCEA em projeto Angular, React ou repositório genérico (comandos da seção 2 do harness.config):
+// Ciclo de verificação OSCEIA em projeto Angular, React ou repositório genérico (comandos da seção 2 do harness.config):
 //   1. harness e templates presentes e RTK em dia   2. typecheck (se existir) e testes passando   3. padrões da skill respeitados
 // Uso: node verificar-ciclo.mjs [--rapido] [raiz-do-projeto]
 //   --rapido  pula typecheck e testes (só harness e padrões).
@@ -56,7 +56,7 @@ export async function verificarCiclo(raiz, { rapido = false } = {}) {
     return 0;
   }
   const falhas = [];
-  console.log(`== OSCEA: ciclo de verificação (${stack}) ==`);
+  console.log(`== OSCEIA: ciclo de verificação (${stack}) ==`);
 
   console.log('\n[1/3] Harness, templates e RTK');
   if (bootstrap(raiz, { check: true }) !== 0) {
