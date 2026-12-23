@@ -2,7 +2,7 @@
 // Rodar: node --test osceia/tests/   (só Node e git; Windows, Linux e macOS)
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -215,5 +215,16 @@ describe('modo workspace', () => {
     assert.match(naMain.stderr, /osceia-api/);
     // Fora do workspace: não é com ele.
     assert.equal(tentar(join(tmpdir(), 'qualquer.txt')).status, 0);
+  });
+});
+
+describe('nome da instituição', () => {
+  test('a skill escreve OSCEIA, nunca a sigla sem o segundo "I", nem a trata como órgão público', () => {
+    const errado = /\bosce[a]\b|\bsecretari[a]\b|\.gov[.]br/i;
+    const achados = readdirSync(SKILL, { recursive: true, withFileTypes: true })
+      .filter((e) => e.isFile() && /\.(md|mjs|json|ya?ml|config)$/.test(e.name))
+      .map((e) => join(e.parentPath, e.name))
+      .flatMap((f) => readFileSync(f, 'utf8').split('\n').flatMap((l, i) => (errado.test(l) ? [`${f}:${i + 1}`] : [])));
+    assert.deepEqual(achados, []);
   });
 });

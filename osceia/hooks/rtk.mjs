@@ -1,4 +1,4 @@
-// RTK (https://github.com/rtk-ai/rtk) é obrigatório nas sessões OSCEA: instalado, na ÚLTIMA versão e ligado ao Claude Code.
+// RTK (https://github.com/rtk-ai/rtk) é obrigatório nas sessões OSCEIA: instalado, na ÚLTIMA versão e ligado ao Claude Code.
 // Uso: node rtk.mjs              mostra o estado; exit 1 se faltar algo
 //      node rtk.mjs --instalar   instala ou atualiza pela última release e liga ao Claude Code (rtk init -g)
 //      node rtk.mjs --json       estado em JSON

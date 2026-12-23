@@ -1,7 +1,7 @@
-# Autenticação Firebase — Angular OSCEA
+# Autenticação Firebase — Angular OSCEIA
 
 **Usar apenas em projetos públicos** (cidadãos, candidatos, uso externo — ex.: osceia-camara,
-osceia-app). Para projetos de uso interno (colaboradores OSCEA), ver `references/auth-azure-ad.md`.
+osceia-app). Para projetos de uso interno (colaboradores OSCEIA), ver `references/auth-azure-ad.md`.
 Um mesmo app Angular usa **um único provider**, nunca os dois.
 
 ---
@@ -55,7 +55,7 @@ export const environment = {
     messagingSenderId: '000000000000',
     appId: '1:000000000000:web:xxxxxxxxxxxx',
   },
-  apiUrl: 'https://api.oscea.gov.br',
+  apiUrl: 'https://api.osceia.org.br',
 };
 ```
 

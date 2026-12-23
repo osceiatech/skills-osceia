@@ -123,7 +123,7 @@ Leia o template vigente antes de redigir (ele pode ter mudado):
 | Bug | `bug_report.md` | `[Bug] - <título>` | `bug` |
 | Feature | `feature_request.md` | `[Feature] - <título>` | `enhancement` |
 
-O padrão OSCEA/IEEEB tem **exatamente três seções, nesta ordem e sem seções extras**:
+O padrão OSCEIA/IEEEB tem **exatamente três seções, nesta ordem e sem seções extras**:
 `**Contexto:**`, `**DOR:**` e `**DOD:**`. Todo o conteúdo cabe nelas:
 
 ```markdown

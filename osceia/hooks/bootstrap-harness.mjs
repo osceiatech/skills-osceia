@@ -1,4 +1,4 @@
-// Cria, SEM sobrescrever, os arquivos do harness OSCEA que faltam no projeto.
+// Cria, SEM sobrescrever, os arquivos do harness OSCEIA que faltam no projeto.
 // Uso: node bootstrap-harness.mjs [--check] [--generico] [raiz-do-projeto]
 //   --check     só lista o que falta (exit 1 se faltar algo); não cria nada.
 //   --generico  trata o repositório como de stack genérica (nem Angular nem React), mesmo fora de um workspace.
@@ -189,7 +189,7 @@ export function bootstrap(raiz, { check = false, stack = osceiaStack(raiz) } = {
   }
   const falta = faltando(raiz, stack);
   if (!falta.length) {
-    console.log('harness OSCEA completo.');
+    console.log('harness OSCEIA completo.');
     return 0;
   }
   console.log('Faltando:');

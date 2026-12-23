@@ -1,11 +1,11 @@
 ---
 name: osceia
 description: >
-  Padrões e diretrizes para desenvolvimento Angular na OSCEA (Secretaria) e para a
+  Padrões e diretrizes para desenvolvimento Angular na OSCEIA e para a
   governança de projetos, do levantamento de requisitos ao deploy.
   Use esta skill SEMPRE que o usuário pedir para criar, editar ou revisar qualquer
   componente, serviço, diretiva, rota, guard, interceptor ou qualquer arquivo Angular
-  dentro do contexto de um projeto da OSCEA / Secretaria.
+  dentro do contexto de um projeto da OSCEIA.
   Também use ao configurar autenticação (Firebase para projetos públicos, Azure AD/MSAL
   para projetos de uso interno), integração com Supabase self-hosted (banco auxiliar),
   integração com o Twenty CRM via Edge Functions, Edge Functions e a convenção de prefixo
@@ -21,15 +21,15 @@ description: >
   "banco auxiliar", "edge function", "twenty crm", "msal", "firebase", "azure ad",
   "governança", "spec", "issue", "dor", "dod", "harness", "branch", "pr", "code review",
   "revisão", "vibecoder", "workspace", "vários repositórios".
-  TAMBÉM deve ser invocada NO INÍCIO DE TODA SESSÃO em qualquer projeto OSCEA (Angular, React
+  TAMBÉM deve ser invocada NO INÍCIO DE TODA SESSÃO em qualquer projeto OSCEIA (Angular, React
   ou repositório com `.agents/harness.config`) e num workspace OSCEIA (pasta com vários
   repositórios, ex.: `~/Documents/osceia`), antes de qualquer outra ação — ver seção 0.
 ---
 
-# Angular OSCEA — Padrões e Diretrizes
+# Angular OSCEIA — Padrões e Diretrizes
 
 Este documento define **como escrever código Angular** e **como conduzir um projeto**
-nos projetos da OSCEA (Secretaria). Toda geração de código e todo fluxo de trabalho
+nos projetos da OSCEIA. Toda geração de código e todo fluxo de trabalho
 deve seguir estas regras sem exceção.
 
 Para templates, exemplos e detalhes, consulte os arquivos em `references/`:
@@ -53,7 +53,7 @@ Para templates, exemplos e detalhes, consulte os arquivos em `references/`:
 
 ## 0. Início de Sessão (obrigatório)
 
-Esta skill é chamada **no início de toda sessão** em projeto OSCEA ou num workspace OSCEIA (o hook
+Esta skill é chamada **no início de toda sessão** em projeto OSCEIA ou num workspace OSCEIA (o hook
 `hooks/session-start.mjs` lembra disso; sem ele, invoque manualmente). Antes de qualquer
 outra ação:
 
@@ -72,7 +72,7 @@ outra ação:
    exige `unzip`, que o Git for Windows não traz), em `~/bin`, que o Git Bash tem no `PATH` — e roda
    `rtk init -g --auto-patch` sem telemetria. Depois, avisar que o Claude Code precisa ser reiniciado.
    **Sem RTK em dia, não seguir com a tarefa**: se a pessoa recusar,
-   explicar que o RTK é obrigatório nos projetos OSCEA e parar. Offline (última release desconhecida),
+   explicar que o RTK é obrigatório nos projetos OSCEIA e parar. Offline (última release desconhecida),
    vale a versão instalada, desde que esteja ligada ao Claude Code.
 3. **Rodar o ciclo de verificação:** `node "${CLAUDE_SKILL_DIR}/hooks/verificar-ciclo.mjs"`
    (`--rapido` pula os testes). Ele roda, nesta ordem e sem alterar nada: (a) harness e
@@ -208,7 +208,7 @@ Detalhes em `references/workspace.md`.
 
 ## 3. Arquitetura de Dados: Twenty CRM + Supabase como Banco Auxiliar
 
-A OSCEA usa **duas fontes de dados** com responsabilidades bem separadas:
+A OSCEIA usa **duas fontes de dados** com responsabilidades bem separadas:
 
 ```
 Twenty CRM          → contatos, negócios, pipeline comercial, relacionamentos
@@ -227,7 +227,7 @@ Supabase (auxiliar) → dados operacionais, documentos, registros internos, uplo
 
 ### Schema customizado
 
-- Usar schema separado (ex: `oscea`, `camara`, `marketing`) em vez de `public`
+- Usar schema separado (ex: `osceia`, `camara`, `marketing`) em vez de `public`
 - Configurar no cliente: `createClient(url, key, { db: { schema: 'meu-schema' } })`
 - Em self-hosted, adicionar ao `PGRST_DB_SCHEMAS` no `docker-compose.yml` do servidor
 
@@ -295,7 +295,7 @@ mesmo app:**
 | Tipo de projeto | Provider | Exemplos reais |
 |---|---|---|
 | **Público** — cidadãos, candidatos, uso externo | **Firebase Auth** | osceia-camara, osceia-app |
-| **Interno** — uso exclusivo de colaboradores OSCEA | **Azure AD / MSAL** | osceia-marketing, osceia-admin, osceia-contratos |
+| **Interno** — uso exclusivo de colaboradores OSCEIA | **Azure AD / MSAL** | osceia-marketing, osceia-admin, osceia-contratos |
 
 Ao iniciar um novo projeto Angular, pergunte (ou confirme no `.specs/project/PROJECT.md`)
 se o público-alvo é externo ou interno **antes** de configurar auth. Nunca assuma Firebase
@@ -385,7 +385,7 @@ export const routes: Routes = [
 
 ## 11. Edge Functions e Convenção de Prefixos (osceia-api)
 
-Todas as Edge Functions da OSCEA seguem a convenção **`[prefixo-do-projeto]-[acao]`**
+Todas as Edge Functions da OSCEIA seguem a convenção **`[prefixo-do-projeto]-[acao]`**
 (kebab-case), documentada e consolidada no repositório `osceia-api`:
 
 | Prefixo | Domínio/Projeto |
@@ -394,7 +394,7 @@ Todas as Edge Functions da OSCEA seguem a convenção **`[prefixo-do-projeto]-[a
 | `mkt-` | Marketing Hub (osceia-marketing) |
 | `oapp-` | App de Vagas (osceia-app) |
 | `edu-` | Educação (consulta IES/escolas) |
-| `contratos-` | OSCEA Contratos |
+| `contratos-` | OSCEIA Contratos |
 | *(sem prefixo)* | Projetos internos (`auth-me`, `upload`) |
 
 - Cada projeto Angular mantém suas próprias functions em `supabase/functions/` já

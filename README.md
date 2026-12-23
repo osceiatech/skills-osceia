@@ -98,7 +98,7 @@ ln -s ~/.agents/skills/osceia ~/.claude/skills/osceia
 
 | Plugin | O que faz |
 |---|---|
-| `osceia` | Padrões Angular/React da OSCEA (Tailwind 4, signals, zoneless, a11y), Supabase, Twenty CRM, auth (Firebase ou Azure AD), harness de governança e ciclo de verificação a cada sessão. Já registra o hook de início de sessão |
+| `osceia` | Padrões Angular/React da OSCEIA (Tailwind 4, signals, zoneless, a11y), Supabase, Twenty CRM, auth (Firebase ou Azure AD), harness de governança e ciclo de verificação a cada sessão. Já registra o hook de início de sessão |
 | `osceia-design` | Guia de design institucional: paleta, tipografia, componentes, relatórios Word/PDF, processos BPMN e acessibilidade |
 | `authenticated-web-system-reverse-engineering` | Engenharia reversa funcional de sistemas web autenticados (menus, rotas, formulários, regras) com navegação segura e LGPD |
 | `feature-doc-generator` | Gera um "espelho" descritivo de uma feature Angular em `/doc/`, para passar à IA gastando menos tokens |
